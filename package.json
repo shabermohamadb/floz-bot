@@ -1,0 +1,30 @@
+{
+  "name": "floz-bot",
+  "version": "1.0.0",
+  "description": "FLOZ // ULTIMATE DISCORD BOT - Modern Digital Command Center & AI Assistant",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node tests/run-tests.js"
+  },
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "moderation",
+    "ai",
+    "command-center",
+    "gemini",
+    "thanglish"
+  ],
+  "author": "FLOZ Team",
+  "license": "MIT",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.0",
+    "cors": "^2.8.5",
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
