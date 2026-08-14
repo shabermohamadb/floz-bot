@@ -1,7 +1,8 @@
 /**
  * FLOZ // PERSISTENT DATABASE ENGINE
  * Robust, persistent JSON/File-backed database engine with atomic writes,
- * indexes, and complete schema support for warnings, logs, preferences, and configs.
+ * indexes, and complete schema support for warnings, logs, preferences, configs,
+ * and welcome DMs.
  */
 
 const fs = require('fs');
@@ -24,6 +25,8 @@ class FlozDatabase {
       moderation_logs: [],
       user_preferences: {},
       server_configs: {},
+      welcome_configs: {},
+      welcomed_members: [],
       active_mutes: [],
       ai_conversations: []
     };
@@ -40,10 +43,12 @@ class FlozDatabase {
           moderation_logs: parsed.moderation_logs || [],
           user_preferences: parsed.user_preferences || {},
           server_configs: parsed.server_configs || {},
+          welcome_configs: parsed.welcome_configs || {},
+          welcomed_members: parsed.welcomed_members || [],
           active_mutes: parsed.active_mutes || [],
           ai_conversations: parsed.ai_conversations || []
         };
-        logger.info(`Loaded persistent database (${this.data.warnings.length} warnings, ${this.data.moderation_logs.length} logs)`);
+        logger.info(`Loaded persistent database (${this.data.warnings.length} warnings, ${this.data.moderation_logs.length} logs, ${this.data.welcomed_members.length} welcomed members)`);
       } else {
         this.save();
         logger.info(`Initialized fresh database at ${this.filePath}`);
@@ -100,94 +105,109 @@ const warningsRepo = {
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   },
 
-  getAll(guildId) {
+  getAll(guildId = null) {
+    if (!guildId || guildId === 'all') {
+      return [...db.data.warnings].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    }
     return db.data.warnings
-      .filter(w => !guildId || guildId === 'all' || w.guild_id === guildId)
+      .filter(w => w.guild_id === guildId)
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   },
 
-  delete(id) {
-    const idx = db.data.warnings.findIndex(w => w.id === id);
-    if (idx !== -1) {
-      const removed = db.data.warnings.splice(idx, 1)[0];
-      db.save();
-      return removed;
-    }
-    return null;
+  delete(warningId) {
+    const initLen = db.data.warnings.length;
+    db.data.warnings = db.data.warnings.filter(w => w.id !== warningId);
+    const deleted = db.data.warnings.length < initLen;
+    if (deleted) db.save();
+    return deleted;
+  },
+
+  clearUserWarnings(guildId, userId) {
+    const initLen = db.data.warnings.length;
+    db.data.warnings = db.data.warnings.filter(
+      w => !(w.guild_id === guildId && w.user_id === userId)
+    );
+    const count = initLen - db.data.warnings.length;
+    if (count > 0) db.save();
+    return count;
   }
 };
 
 const logsRepo = {
-  add(data) {
-    const {
-      guildId,
-      action,
-      targetId,
-      targetTag,
-      moderatorId,
-      moderatorTag,
-      duration,
-      reason,
-      warningId
-    } = data;
+  add(guildId, action, target, moderator, duration = null, reason = 'No reason specified', warningId = null) {
+    const id = generateId('LOG');
     const createdAt = new Date().toISOString();
 
-    const log = {
-      id: db.data.moderation_logs.length + 1,
-      guild_id: guildId || 'system',
-      action: action || 'MOD_ACTION',
-      target_id: targetId || null,
-      target_tag: targetTag || null,
-      moderator_id: moderatorId || null,
-      moderator_tag: moderatorTag || null,
-      duration: duration || null,
-      reason: reason || null,
-      warning_id: warningId || null,
-      created_at: createdAt
+    const logEntry = {
+      id,
+      guild_id: guildId || 'global',
+      action,
+      target,
+      moderator,
+      duration,
+      reason,
+      warning_id: warningId,
+      timestamp: createdAt
     };
 
-    db.data.moderation_logs.push(log);
-    // Keep last 1000 logs
-    if (db.data.moderation_logs.length > 1000) {
-      db.data.moderation_logs = db.data.moderation_logs.slice(-1000);
+    db.data.moderation_logs.push(logEntry);
+    if (db.data.moderation_logs.length > 5000) {
+      db.data.moderation_logs = db.data.moderation_logs.slice(-5000);
     }
     db.save();
 
-    return log;
+    return logEntry;
   },
 
-  getRecent(guildId, limit = 50, filters = {}) {
-    return db.data.moderation_logs
-      .filter(l => {
-        if (guildId && guildId !== 'all' && l.guild_id !== guildId) return false;
-        if (filters.action && filters.action !== 'all' && !l.action.toLowerCase().includes(filters.action.toLowerCase())) return false;
-        if (filters.target && !(l.target_tag?.toLowerCase().includes(filters.target.toLowerCase()) || l.target_id === filters.target)) return false;
-        if (filters.moderator && !(l.moderator_tag?.toLowerCase().includes(filters.moderator.toLowerCase()) || l.moderator_id === filters.moderator)) return false;
-        return true;
-      })
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+  getRecent(guildId = 'all', limit = 50, filters = {}) {
+    let list = db.data.moderation_logs;
+
+    if (guildId && guildId !== 'all') {
+      list = list.filter(l => l.guild_id === guildId);
+    }
+
+    if (filters.action && filters.action !== 'all') {
+      list = list.filter(l => l.action.toLowerCase() === filters.action.toLowerCase());
+    }
+
+    if (filters.target) {
+      const q = filters.target.toLowerCase();
+      list = list.filter(l => l.target && l.target.toLowerCase().includes(q));
+    }
+
+    if (filters.moderator) {
+      const q = filters.moderator.toLowerCase();
+      list = list.filter(l => l.moderator && l.moderator.toLowerCase().includes(q));
+    }
+
+    return list
+      .slice()
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
       .slice(0, limit);
   }
 };
 
 const userPrefRepo = {
   getLanguage(userId) {
-    if (!userId) return 'en';
     return db.data.user_preferences[userId]?.language || 'en';
   },
 
-  setLanguage(userId, language) {
-    const lang = (language === 'thanglish' || language === 'ta') ? 'thanglish' : 'en';
+  setLanguage(userId, lang) {
+    const valid = ['en', 'thanglish', 'ta'];
+    const chosen = valid.includes(lang) ? lang : 'en';
     const updatedAt = new Date().toISOString();
-    db.data.user_preferences[userId] = { language: lang, updated_at: updatedAt };
+
+    db.data.user_preferences[userId] = {
+      language: chosen,
+      updated_at: updatedAt
+    };
     db.save();
-    return lang;
+    return chosen;
   }
 };
 
 const configRepo = {
   getConfig(guildId) {
-    if (!guildId) return { default_lang: 'en' };
     return db.data.server_configs[guildId] || {
       guild_id: guildId,
       log_channel_id: null,
@@ -211,6 +231,85 @@ const configRepo = {
     db.data.server_configs[guildId] = current;
     db.save();
     return current;
+  }
+};
+
+const welcomeConfigRepo = {
+  getDefaults(guildId) {
+    return {
+      guild_id: guildId,
+      enabled: true,
+      custom_message: null,
+      website_url: 'https://floz-official.floz-tech-official.workers.dev/',
+      linkedin_url: 'https://www.linkedin.com/company/143191164/admin/dashboard/',
+      instagram_url: 'https://www.instagram.com/floz.official?igsh=MXVsaGdtZHFyem43Nw%3D%3D',
+      github_url: 'https://github.com/floz-tech',
+      discord_url: 'https://discord.com/invite/xDNYCTH6x',
+      links_enabled: {
+        website: true,
+        linkedin: true,
+        instagram: true,
+        github: true,
+        discord: true
+      },
+      updated_at: new Date().toISOString()
+    };
+  },
+
+  getConfig(guildId) {
+    const current = db.data.welcome_configs[guildId];
+    if (!current) {
+      return this.getDefaults(guildId);
+    }
+    // Merge with defaults in case of new fields
+    return {
+      ...this.getDefaults(guildId),
+      ...current,
+      links_enabled: {
+        ...this.getDefaults(guildId).links_enabled,
+        ...(current.links_enabled || {})
+      }
+    };
+  },
+
+  updateConfig(guildId, updates) {
+    const current = this.getConfig(guildId);
+    const merged = {
+      ...current,
+      ...updates,
+      updated_at: new Date().toISOString()
+    };
+    db.data.welcome_configs[guildId] = merged;
+    db.save();
+    return merged;
+  },
+
+  toggle(guildId, enabled) {
+    return this.updateConfig(guildId, { enabled: Boolean(enabled) });
+  }
+};
+
+const welcomedMembersRepo = {
+  hasWelcomed(guildId, userId) {
+    return db.data.welcomed_members.some(
+      entry => entry.guild_id === guildId && entry.user_id === userId
+    );
+  },
+
+  recordDelivered(guildId, userId) {
+    if (this.hasWelcomed(guildId, userId)) return;
+
+    db.data.welcomed_members.push({
+      guild_id: guildId,
+      user_id: userId,
+      delivered_at: new Date().toISOString()
+    });
+
+    if (db.data.welcomed_members.length > 10000) {
+      db.data.welcomed_members = db.data.welcomed_members.slice(-10000);
+    }
+
+    db.save();
   }
 };
 
@@ -277,6 +376,8 @@ module.exports = {
   logsRepo,
   userPrefRepo,
   configRepo,
+  welcomeConfigRepo,
+  welcomedMembersRepo,
   muteRepo,
   aiConversationRepo
 };
