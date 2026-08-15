@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FLOZ // CORE • Digital Command Center</title>
-  <meta name="description" content="FLOZ Digital Command Center — Production-ready Discord bot, natural AI teammate, moderation engine, and audit logging.">
+  <title>FLOZ // CORE • Digital Command Center & AI Assistant</title>
+  <meta name="description" content="FLOZ Digital Command Center — Production-ready Discord bot, natural AI teammate, moderation engine, and community hub.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -30,7 +30,7 @@
 
       <div class="header-center">
         <div class="live-ticker">
-          <span class="ticker-item"><span class="ticker-dot"></span> AI: <strong id="header-ai-status">NATURAL CHAT</strong></span>
+          <span class="ticker-item"><span class="ticker-dot"></span> BOT: <strong id="header-bot-tag">FloZ X#1658</strong></span>
           <span class="ticker-sep">|</span>
           <span class="ticker-item">PING: <strong id="header-ping">-- ms</strong></span>
           <span class="ticker-sep">|</span>
@@ -46,10 +46,10 @@
           </button>
         </div>
 
-        <div class="discord-sync-badge" id="bot-connection-badge">
-          <span class="sync-icon">⚡</span>
-          <span class="sync-text">DISCORD READY</span>
-        </div>
+        <a href="https://discord.com/invite/xDNYCTH6x" target="_blank" rel="noreferrer" class="discord-sync-badge">
+          <span class="sync-icon">💬</span>
+          <span class="sync-text">JOIN DISCORD</span>
+        </a>
       </div>
     </header>
 
@@ -57,35 +57,25 @@
     <div class="workspace-layout">
       <!-- Sidebar Navigation -->
       <aside class="sidebar">
-        <div class="nav-section-title">COMMAND MATRIX</div>
+        <div class="nav-section-title">COMMUNITY MATRIX</div>
         <nav class="nav-menu">
-          <button class="nav-item active" data-tab="overview">
+          <button class="nav-item active" data-tab="home">
             <span class="nav-icon">⚡</span>
-            <span class="nav-label">Overview</span>
-            <span class="nav-badge">LIVE</span>
+            <span class="nav-label">Home & About Us</span>
           </button>
           <button class="nav-item" data-tab="ai-chat">
             <span class="nav-icon">🧠</span>
             <span class="nav-label">FLOZ AI Assistant</span>
-            <span class="nav-badge neon">NATURAL</span>
+            <span class="nav-badge neon">LIVE</span>
           </button>
-          <button class="nav-item" data-tab="moderation">
+        </nav>
+
+        <div class="nav-section-title mt-4">ADMINISTRATION</div>
+        <nav class="nav-menu" id="admin-nav-group">
+          <button class="nav-item" data-tab="admin-dashboard" id="nav-btn-admin">
             <span class="nav-icon">🛡️</span>
-            <span class="nav-label">Moderation Console</span>
-          </button>
-          <button class="nav-item" data-tab="audit-logs">
-            <span class="nav-icon">📋</span>
-            <span class="nav-label">Audit & Mod Logs</span>
-            <span class="nav-count" id="sidebar-logs-count">0</span>
-          </button>
-          <button class="nav-item" data-tab="server-config">
-            <span class="nav-icon">⚙️</span>
-            <span class="nav-label">Admin Settings</span>
-            <span class="nav-badge" id="config-lock-badge">🔒 AUTH</span>
-          </button>
-          <button class="nav-item" data-tab="simulator">
-            <span class="nav-icon">💻</span>
-            <span class="nav-label">Discord Simulator</span>
+            <span class="nav-label">Admin Dashboard</span>
+            <span class="nav-badge" id="admin-nav-lock-badge">🔒 LOCKED</span>
           </button>
         </nav>
 
@@ -103,25 +93,54 @@
 
       <!-- Central Content View -->
       <main class="main-content">
-        <!-- 1. OVERVIEW TAB -->
-        <section class="tab-pane active" id="tab-overview">
-          <div class="pane-header">
-            <div>
-              <h1 class="pane-title">SYSTEM TELEMETRY & OVERVIEW</h1>
-              <p class="pane-subtitle">Real-time status of FLOZ // CORE moderation services, natural AI pipelines, and gateway activity.</p>
+        <!-- ========================================== -->
+        <!-- 1. PUBLIC HOME & ABOUT US TAB -->
+        <!-- ========================================== -->
+        <section class="tab-pane active" id="tab-home">
+          <!-- Hero Section -->
+          <div class="home-hero-card">
+            <div class="hero-tagline-badge">
+              <span class="badge-dot"></span>
+              <span>OFFICIAL DISCORD COMMAND CENTER & AI ENGINE</span>
             </div>
-            <div class="header-actions">
-              <button class="btn btn-secondary btn-sm" id="btn-refresh-stats">
-                <span>🔄</span> Refresh Telemetry
+            <h1 class="hero-title">WELCOME TO <span class="text-cyan">FLOZ</span></h1>
+            <p class="hero-subtitle">
+              FLOZ is a modern technology startup & developer community. We build, learn, create, and experiment with cutting-edge technology, intelligent AI agents, system architecture, and next-generation tools.
+            </p>
+            <div class="hero-button-row">
+              <a href="https://flo-z-ten.vercel.app/" target="_blank" rel="noreferrer" class="btn btn-primary">
+                <span>🌐</span> Visit Website
+              </a>
+              <a href="https://discord.com/invite/xDNYCTH6x" target="_blank" rel="noreferrer" class="btn btn-secondary">
+                <span>💬</span> Join Discord Server
+              </a>
+              <button class="btn btn-outline-cyan" id="btn-hero-admin-portal">
+                <span>🔐</span> Admin Portal
               </button>
             </div>
           </div>
 
-          <!-- Metric Cards Grid -->
+          <!-- Live Bot Details & Stats Grid -->
+          <div class="pane-section-header">
+            <h2 class="section-heading">⚡ BOT DETAILS & TELEMETRY</h2>
+            <span class="badge badge-cyan">GATEWAY SYNCHRONIZED</span>
+          </div>
+
           <div class="metrics-grid">
             <div class="metric-card">
               <div class="metric-header">
-                <span class="metric-title">GUILD MEMBERS</span>
+                <span class="metric-title">BOT IDENTITY</span>
+                <span class="metric-icon">🤖</span>
+              </div>
+              <div class="metric-value text-cyan" style="font-size: 20px;" id="stat-bot-name">FloZ X#1658</div>
+              <div class="metric-footer text-success">
+                <span class="metric-sub">● <strong>ONLINE</strong> on Discord Gateway</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-title">TOTAL COMMUNITY</span>
                 <span class="metric-icon">👥</span>
               </div>
               <div class="metric-value" id="stat-members">10</div>
@@ -132,110 +151,131 @@
 
             <div class="metric-card">
               <div class="metric-header">
-                <span class="metric-title">FLOZ AI ENGINE</span>
+                <span class="metric-title">AI ENGINE STATUS</span>
                 <span class="metric-icon">🧠</span>
               </div>
               <div class="metric-value text-cyan">ONLINE</div>
               <div class="metric-footer">
-                <span class="metric-sub">5-Key Rotation Active</span>
+                <span class="metric-sub">5-Key OpenRouter Failover</span>
               </div>
             </div>
 
             <div class="metric-card">
               <div class="metric-header">
-                <span class="metric-title">MODERATION ACTIONS</span>
-                <span class="metric-icon">🛡️</span>
+                <span class="metric-title">COMMAND MATRIX</span>
+                <span class="metric-icon">⚡</span>
               </div>
-              <div class="metric-value" id="stat-logs-count">0</div>
+              <div class="metric-value">19 (/)</div>
               <div class="metric-footer">
-                <span class="metric-sub">Role Hierarchy Protected</span>
-              </div>
-            </div>
-
-            <div class="metric-card">
-              <div class="metric-header">
-                <span class="metric-title">ACTIVE WARNINGS</span>
-                <span class="metric-icon">⚠️</span>
-              </div>
-              <div class="metric-value text-warning" id="stat-warnings-count">0</div>
-              <div class="metric-footer">
-                <span class="metric-sub">Persistent Storage (WAL)</span>
+                <span class="metric-sub">Registered Globally & Guild</span>
               </div>
             </div>
           </div>
 
-          <!-- Feature Matrix & Live Pulse -->
-          <div class="overview-grid">
-            <div class="card card-terminal">
+          <!-- About Us & Social Links -->
+          <div class="about-grid">
+            <!-- About Card -->
+            <div class="card">
               <div class="card-header">
-                <div class="terminal-dots">
-                  <span class="dot red"></span>
-                  <span class="dot yellow"></span>
-                  <span class="dot green"></span>
-                </div>
-                <span class="card-title">FLOZ // CORE SUBSYSTEMS</span>
-                <span class="badge badge-cyan">ALL OPERATIONAL</span>
+                <span class="card-title">🌐 ABOUT FLOZ COMMUNITY</span>
               </div>
-              <div class="subsystems-list">
-                <div class="subsystem-row">
-                  <div class="subsystem-meta">
-                    <span class="subsystem-icon">🔐</span>
+              <div class="card-body">
+                <p class="about-text">
+                  <strong>FLOZ // CORE</strong> powers our entire Discord infrastructure, combining:
+                </p>
+                <div class="feature-bullets">
+                  <div class="bullet-item">
+                    <span class="bullet-icon">🧠</span>
                     <div>
-                      <strong>Admin Security Gate</strong>
-                      <p>Protected API endpoints & settings with cryptographic session authentication.</p>
+                      <strong>FLOZ AI Natural Chat</strong>
+                      <p>Smart, friendly AI teammate with automatic English, Thanglish, and Tamil detection.</p>
                     </div>
                   </div>
-                  <span class="status-tag success">ENFORCED</span>
-                </div>
-
-                <div class="subsystem-row">
-                  <div class="subsystem-meta">
-                    <span class="subsystem-icon">👋</span>
+                  <div class="bullet-item">
+                    <span class="bullet-icon">👋</span>
                     <div>
                       <strong>Auto Welcome DM System</strong>
-                      <p>Automated private welcome messages with 5 clickable social link buttons.</p>
+                      <p>Instant private welcome direct messages with interactive link buttons when new members join.</p>
                     </div>
                   </div>
-                  <span class="status-tag cyan">ACTIVE</span>
-                </div>
-
-                <div class="subsystem-row">
-                  <div class="subsystem-meta">
-                    <span class="subsystem-icon">🧠</span>
+                  <div class="bullet-item">
+                    <span class="bullet-icon">🛡️</span>
                     <div>
-                      <strong>OpenRouter Multi-Key Pool</strong>
-                      <p>5-key automated rotation, 429 failover, and smart cooldown recovery.</p>
+                      <strong>Role Hierarchy Moderation</strong>
+                      <p>Secure timeout, warn, lock, slowmode, and bulk purge protection.</p>
                     </div>
                   </div>
-                  <span class="status-tag success">5 KEYS READY</span>
-                </div>
-
-                <div class="subsystem-row">
-                  <div class="subsystem-meta">
-                    <span class="subsystem-icon">🛡️</span>
+                  <div class="bullet-item">
+                    <span class="bullet-icon">🔐</span>
                     <div>
-                      <strong>Role Hierarchy & Permission Guard</strong>
-                      <p>Prevents unauthorized actions or cross-tier moderation abuse.</p>
+                      <strong>Admin Security Gate</strong>
+                      <p>Protected web dashboard and REST APIs with cryptographic session authentication.</p>
                     </div>
                   </div>
-                  <span class="status-tag success">ENFORCED</span>
                 </div>
               </div>
             </div>
 
+            <!-- Official Links Card -->
             <div class="card">
               <div class="card-header">
-                <span class="card-title">RECENT AUDIT STREAM</span>
-                <button class="btn-link" id="btn-view-all-logs">View All &rarr;</button>
+                <span class="card-title">🔗 OFFICIAL FLOZ LINKS</span>
               </div>
-              <div class="mini-logs-list" id="overview-mini-logs">
-                <div class="empty-state">No recent moderation events logged.</div>
+              <div class="card-body">
+                <div class="social-links-list">
+                  <a href="https://flo-z-ten.vercel.app/" target="_blank" rel="noreferrer" class="social-link-item">
+                    <div class="social-icon">🌐</div>
+                    <div class="social-meta">
+                      <strong>Official Website</strong>
+                      <span class="social-url">flo-z-ten.vercel.app</span>
+                    </div>
+                    <span class="social-arrow">&rarr;</span>
+                  </a>
+
+                  <a href="https://discord.com/invite/xDNYCTH6x" target="_blank" rel="noreferrer" class="social-link-item">
+                    <div class="social-icon">💬</div>
+                    <div class="social-meta">
+                      <strong>Discord Community</strong>
+                      <span class="social-url">discord.com/invite/xDNYCTH6x</span>
+                    </div>
+                    <span class="social-arrow">&rarr;</span>
+                  </a>
+
+                  <a href="https://github.com/floz-tech" target="_blank" rel="noreferrer" class="social-link-item">
+                    <div class="social-icon">💻</div>
+                    <div class="social-meta">
+                      <strong>GitHub Organization</strong>
+                      <span class="social-url">github.com/floz-tech</span>
+                    </div>
+                    <span class="social-arrow">&rarr;</span>
+                  </a>
+
+                  <a href="https://www.linkedin.com/company/143191164/admin/dashboard/" target="_blank" rel="noreferrer" class="social-link-item">
+                    <div class="social-icon">💼</div>
+                    <div class="social-meta">
+                      <strong>LinkedIn Company</strong>
+                      <span class="social-url">linkedin.com/company/floz</span>
+                    </div>
+                    <span class="social-arrow">&rarr;</span>
+                  </a>
+
+                  <a href="https://www.instagram.com/floz.official?igsh=MXVsaGdtZHFyem43Nw%3D%3D" target="_blank" rel="noreferrer" class="social-link-item">
+                    <div class="social-icon">📸</div>
+                    <div class="social-meta">
+                      <strong>Instagram</strong>
+                      <span class="social-url">@floz.official</span>
+                    </div>
+                    <span class="social-arrow">&rarr;</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 2. FLOZ AI ASSISTANT CHAT TAB -->
+        <!-- ========================================== -->
+        <!-- 2. PUBLIC FLOZ AI ASSISTANT CHAT TAB -->
+        <!-- ========================================== -->
         <section class="tab-pane" id="tab-ai-chat">
           <div class="ai-container">
             <!-- AI Header -->
@@ -318,405 +358,351 @@
           </div>
         </section>
 
-        <!-- 3. MODERATION CONSOLE TAB -->
-        <section class="tab-pane" id="tab-moderation">
+        <!-- ========================================== -->
+        <!-- 3. PROTECTED ADMIN DASHBOARD TAB -->
+        <!-- ========================================== -->
+        <section class="tab-pane" id="tab-admin-dashboard">
           <div class="pane-header">
             <div>
-              <h1 class="pane-title">MODERATION COMMAND CONSOLE</h1>
-              <p class="pane-subtitle">Execute server management actions with automatic role hierarchy protection and audit logging.</p>
-            </div>
-            <div class="header-actions" id="mod-auth-notice">
-              <!-- Rendered via JS -->
-            </div>
-          </div>
-
-          <div class="mod-grid">
-            <!-- Channel Operations -->
-            <div class="card">
-              <div class="card-header">
-                <span class="card-title">🔒 CHANNEL ACCESS CONTROL</span>
-              </div>
-              <div class="card-body">
-                <div class="form-group">
-                  <label class="form-label">TARGET CHANNEL</label>
-                  <input type="text" id="mod-channel-name" class="form-control" value="#general" placeholder="#channel-name">
-                </div>
-                <div class="button-row">
-                  <button class="btn btn-danger flex-1" id="btn-mod-lock">
-                    <span>🔒</span> Lock Channel
-                  </button>
-                  <button class="btn btn-success flex-1" id="btn-mod-unlock">
-                    <span>🔓</span> Unlock Channel
-                  </button>
-                </div>
-                <hr class="card-divider">
-                <div class="form-group">
-                  <label class="form-label">SET SLOWMODE COOLDOWN</label>
-                  <div class="input-with-button">
-                    <select id="mod-slowmode-select" class="form-control">
-                      <option value="off">Off (Disable)</option>
-                      <option value="5s">5 Seconds</option>
-                      <option value="10s">10 Seconds</option>
-                      <option value="30s">30 Seconds</option>
-                      <option value="1m">1 Minute</option>
-                      <option value="5m">5 Minutes</option>
-                      <option value="10m">10 Minutes</option>
-                      <option value="1h">1 Hour</option>
-                    </select>
-                    <button class="btn btn-secondary" id="btn-mod-slowmode">Apply Slowmode</button>
-                  </div>
-                </div>
-                <hr class="card-divider">
-                <div class="form-group">
-                  <label class="form-label">BULK CLEAR MESSAGES</label>
-                  <div class="input-with-button">
-                    <input type="number" id="mod-clear-amount" class="form-control" min="1" max="100" value="25" placeholder="Amount (1-100)">
-                    <button class="btn btn-warning" id="btn-mod-clear">Purge Messages</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Member Moderation -->
-            <div class="card">
-              <div class="card-header">
-                <span class="card-title">👤 MEMBER DISCIPLINARY ACTIONS</span>
-              </div>
-              <div class="card-body">
-                <div class="form-group">
-                  <label class="form-label">TARGET MEMBER (@tag or User ID)</label>
-                  <input type="text" id="mod-target-user" class="form-control" placeholder="@username or 123456789012345678">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">REASON</label>
-                  <input type="text" id="mod-reason" class="form-control" placeholder="Violation of Rule 03 (Spamming)">
-                </div>
-
-                <div class="action-grid-mod">
-                  <div class="mod-action-box">
-                    <label class="box-label">TIMEOUT / MUTE</label>
-                    <div class="input-with-button">
-                      <select id="mod-mute-duration" class="form-control">
-                        <option value="10s">10 Seconds</option>
-                        <option value="10m" selected>10 Minutes</option>
-                        <option value="1h">1 Hour</option>
-                        <option value="1d">1 Day</option>
-                        <option value="7d">7 Days</option>
-                      </select>
-                      <button class="btn btn-warning" id="btn-mod-mute">Mute</button>
-                    </div>
-                    <button class="btn btn-secondary btn-sm mt-1" id="btn-mod-unmute">Remove Mute</button>
-                  </div>
-
-                  <div class="mod-action-box">
-                    <label class="box-label">FORMAL WARNING</label>
-                    <button class="btn btn-warning w-100" id="btn-mod-warn">
-                      <span>⚠️</span> Issue Warning
-                    </button>
-                    <button class="btn btn-secondary btn-sm mt-1 w-100" id="btn-mod-view-warnings">
-                      View Warning History
-                    </button>
-                  </div>
-
-                  <div class="mod-action-box">
-                    <label class="box-label">SEVERITY PUNISHMENT</label>
-                    <div class="button-row">
-                      <button class="btn btn-danger flex-1" id="btn-mod-kick">👢 Kick</button>
-                      <button class="btn btn-danger flex-1" id="btn-mod-ban">🔨 Ban</button>
-                    </div>
-                    <button class="btn btn-secondary btn-sm mt-1 w-100" id="btn-mod-unban">Unban by User ID</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Live Warning Inspector Box -->
-          <div class="card mt-4" id="warning-inspector-card">
-            <div class="card-header">
-              <span class="card-title">⚠️ WARNING VAULT & HISTORY</span>
-              <span class="badge badge-warning" id="inspector-count-badge">0 Records</span>
-            </div>
-            <div class="card-body">
-              <div class="table-container">
-                <table class="data-table" id="warnings-table">
-                  <thead>
-                    <tr>
-                      <th>WARNING ID</th>
-                      <th>USER</th>
-                      <th>REASON</th>
-                      <th>MODERATOR</th>
-                      <th>DATE & TIME</th>
-                      <th>ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody id="warnings-table-body">
-                    <tr>
-                      <td colspan="6" class="text-center text-muted">No active warnings in database.</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 4. AUDIT & MOD LOGS TAB -->
-        <section class="tab-pane" id="tab-audit-logs">
-          <div class="pane-header">
-            <div>
-              <h1 class="pane-title">AUDIT & MODERATION LOGS</h1>
-              <p class="pane-subtitle">Searchable, persistent timeline of all automated and manual moderation events.</p>
-            </div>
-            <div class="header-actions">
-              <button class="btn btn-secondary btn-sm" id="btn-refresh-logs">
-                <span>🔄</span> Refresh Logs
-              </button>
-            </div>
-          </div>
-
-          <!-- Log Filters Bar -->
-          <div class="filter-card">
-            <div class="filter-row">
-              <div class="filter-col">
-                <label class="filter-label">FILTER BY ACTION</label>
-                <select id="log-filter-action" class="form-control">
-                  <option value="all">All Actions</option>
-                  <option value="Warn">Warn</option>
-                  <option value="Mute">Mute</option>
-                  <option value="Unmute">Unmute</option>
-                  <option value="Kick">Kick</option>
-                  <option value="Ban">Ban</option>
-                  <option value="Unban">Unban</option>
-                  <option value="Lock">Lock</option>
-                  <option value="Unlock">Unlock</option>
-                  <option value="Slowmode">Slowmode</option>
-                  <option value="Clear">Clear</option>
-                  <option value="Nick">Nick</option>
-                </select>
-              </div>
-
-              <div class="filter-col flex-2">
-                <label class="filter-label">SEARCH USER OR MODERATOR</label>
-                <input type="text" id="log-search-input" class="form-control" placeholder="Search by username, tag, or target...">
-              </div>
-            </div>
-          </div>
-
-          <!-- Logs Feed -->
-          <div class="card mt-3">
-            <div class="table-container">
-              <table class="data-table" id="audit-table">
-                <thead>
-                  <tr>
-                    <th>TIME</th>
-                    <th>ACTION</th>
-                    <th>TARGET</th>
-                    <th>MODERATOR</th>
-                    <th>DURATION</th>
-                    <th>REASON / DETAILS</th>
-                  </tr>
-                </thead>
-                <tbody id="audit-table-body">
-                  <tr>
-                    <td colspan="6" class="text-center text-muted">Loading audit log entries...</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- 5. SERVER CONFIG & ADMIN SETTINGS TAB -->
-        <section class="tab-pane" id="tab-server-config">
-          <div class="pane-header">
-            <div>
-              <h1 class="pane-title">ADMIN DASHBOARD & SETTINGS</h1>
-              <p class="pane-subtitle">Configure Auto Welcome DMs, social links, channel routing, and security settings.</p>
+              <h1 class="pane-title">ADMINISTRATOR COMMAND CENTER</h1>
+              <p class="pane-subtitle">Protected server controls, Welcome DM management, moderation actions, and audit logs.</p>
             </div>
             <div class="header-actions">
               <span class="badge badge-success" id="admin-badge-indicator">👑 ADMIN AUTHENTICATED</span>
             </div>
           </div>
 
-          <div class="config-grid">
-            <!-- Auto Welcome DM Configuration Card -->
-            <div class="card">
-              <div class="card-header">
-                <span class="card-title">👋 AUTO WELCOME DM SETTINGS</span>
-                <span class="badge badge-cyan" id="welcome-dm-status-badge">ENABLED</span>
-              </div>
-              <div class="card-body">
-                <form id="form-welcome-config">
-                  <div class="form-group flex-between">
-                    <div>
-                      <label class="form-label mb-0">ENABLE AUTO WELCOME DM</label>
-                      <p class="form-help">Automatically send a private DM when new members join.</p>
-                    </div>
-                    <label class="switch">
-                      <input type="checkbox" id="welcome-enabled-toggle" checked>
-                      <span class="slider round"></span>
-                    </label>
-                  </div>
+          <!-- Unauthenticated Lock Screen inside Admin Tab -->
+          <div class="admin-lock-screen" id="admin-locked-view">
+            <div class="lock-screen-box">
+              <div class="lock-icon-large">🔐</div>
+              <h2>ADMINISTRATOR ACCESS REQUIRED</h2>
+              <p>This section is restricted to server administrators. Please authenticate with your security passcode to access server settings, moderation controls, and welcome DMs.</p>
+              <button class="btn btn-primary mt-3" id="btn-lockscreen-login">
+                <span>⚡</span> Enter Admin Passcode
+              </button>
+            </div>
+          </div>
 
-                  <hr class="card-divider">
-
-                  <div class="form-group">
-                    <label class="form-label">CUSTOM WELCOME MESSAGE</label>
-                    <textarea id="welcome-custom-message" class="form-control" rows="4" placeholder="Leave blank to use official FLOZ default welcome message."></textarea>
-                    <span class="form-help">Variables supported: <code>{username}</code></span>
-                  </div>
-
-                  <hr class="card-divider">
-
-                  <label class="form-label">CLICKABLE SOCIAL BUTTONS & URLS</label>
-
-                  <div class="link-config-row">
-                    <input type="checkbox" id="enable-btn-website" checked>
-                    <span class="link-label">🌐 Website:</span>
-                    <input type="url" id="welcome-url-website" class="form-control" value="https://flo-z-ten.vercel.app/">
-                  </div>
-
-                  <div class="link-config-row">
-                    <input type="checkbox" id="enable-btn-linkedin" checked>
-                    <span class="link-label">💼 LinkedIn:</span>
-                    <input type="url" id="welcome-url-linkedin" class="form-control" value="https://www.linkedin.com/company/143191164/admin/dashboard/">
-                  </div>
-
-                  <div class="link-config-row">
-                    <input type="checkbox" id="enable-btn-instagram" checked>
-                    <span class="link-label">📸 Instagram:</span>
-                    <input type="url" id="welcome-url-instagram" class="form-control" value="https://www.instagram.com/floz.official?igsh=MXVsaGdtZHFyem43Nw%3D%3D">
-                  </div>
-
-                  <div class="link-config-row">
-                    <input type="checkbox" id="enable-btn-github" checked>
-                    <span class="link-label">💻 GitHub:</span>
-                    <input type="url" id="welcome-url-github" class="form-control" value="https://github.com/floz-tech">
-                  </div>
-
-                  <div class="link-config-row">
-                    <input type="checkbox" id="enable-btn-discord" checked>
-                    <span class="link-label">💬 Discord:</span>
-                    <input type="url" id="welcome-url-discord" class="form-control" value="https://discord.com/invite/xDNYCTH6x">
-                  </div>
-
-                  <button type="submit" class="btn btn-primary mt-3 w-100" id="btn-save-welcome-cfg">
-                    <span>💾</span> Save Welcome DM Settings
-                  </button>
-                </form>
-              </div>
+          <!-- Authenticated Admin Content -->
+          <div class="admin-unlocked-view hidden" id="admin-unlocked-view">
+            <!-- Top Admin Subtabs -->
+            <div class="admin-subtabs-bar">
+              <button class="admin-subtab active" data-subtab="subtab-welcome">👋 Welcome DMs</button>
+              <button class="admin-subtab" data-subtab="subtab-moderation">🛡️ Moderation Console</button>
+              <button class="admin-subtab" data-subtab="subtab-audit">📋 Audit Logs (<span id="admin-logs-count">0</span>)</button>
+              <button class="admin-subtab" data-subtab="subtab-warnings">⚠️ Warning Vault (<span id="admin-warn-count">0</span>)</button>
+              <button class="admin-subtab" data-subtab="subtab-security">🔐 Security & Settings</button>
             </div>
 
-            <!-- Channels & Security Side Column -->
-            <div class="config-side-col">
-              <!-- Channel Routing Card -->
+            <!-- Subtab 1: Auto Welcome DM Config -->
+            <div class="admin-subtab-pane active" id="subtab-welcome">
               <div class="card">
                 <div class="card-header">
-                  <span class="card-title">⚙️ SYSTEM CHANNELS & ROUTING</span>
+                  <span class="card-title">👋 AUTO WELCOME DM & LINK BUTTONS</span>
+                  <span class="badge badge-cyan" id="welcome-dm-status-badge">ENABLED</span>
                 </div>
                 <div class="card-body">
-                  <form id="form-server-config">
-                    <div class="form-group">
-                      <label class="form-label">MODERATION LOG CHANNEL</label>
-                      <input type="text" id="config-log-channel" class="form-control" placeholder="e.g. 102938475610293847 or #mod-logs">
-                      <span class="form-help">Channel where structured <code>FLOZ // MODERATION</code> embeds are posted.</span>
+                  <form id="form-welcome-config">
+                    <div class="form-group flex-between">
+                      <div>
+                        <label class="form-label mb-0">ENABLE AUTO WELCOME DM</label>
+                        <p class="form-help">Automatically send a private DM when new members join.</p>
+                      </div>
+                      <label class="switch">
+                        <input type="checkbox" id="welcome-enabled-toggle" checked>
+                        <span class="slider round"></span>
+                      </label>
                     </div>
 
-                    <div class="form-group">
-                      <label class="form-label">OFFICIAL RULES CHANNEL</label>
-                      <input type="text" id="config-rules-channel" class="form-control" placeholder="e.g. 102938475610293848 or #rules">
-                      <span class="form-help">Target channel for <code>/rules</code> broadcast.</span>
-                    </div>
-
-                    <button type="submit" class="btn btn-secondary mt-2 w-100">
-                      <span>💾</span> Save Channel Routing
-                    </button>
-                  </form>
-                </div>
-              </div>
-
-              <!-- Admin Password Management Card -->
-              <div class="card mt-3">
-                <div class="card-header">
-                  <span class="card-title">🔐 CHANGE ADMIN PASSCODE</span>
-                </div>
-                <div class="card-body">
-                  <form id="form-change-password">
-                    <div class="form-group">
-                      <label class="form-label">CURRENT PASSCODE</label>
-                      <input type="password" id="input-curr-pwd" class="form-control" placeholder="••••••••••••" required>
-                    </div>
+                    <hr class="card-divider">
 
                     <div class="form-group">
-                      <label class="form-label">NEW PASSCODE</label>
-                      <input type="password" id="input-new-pwd" class="form-control" placeholder="Minimum 6 characters" minlength="6" required>
+                      <label class="form-label">CUSTOM WELCOME MESSAGE</label>
+                      <textarea id="welcome-custom-message" class="form-control" rows="4" placeholder="Leave blank to use official FLOZ default welcome message."></textarea>
+                      <span class="form-help">Default welcomes members and introduces the FLOZ community.</span>
                     </div>
 
-                    <button type="submit" class="btn btn-warning w-100" id="btn-change-pwd">
-                      <span>🔑</span> Update Admin Passcode
+                    <hr class="card-divider">
+
+                    <label class="form-label">CLICKABLE SOCIAL BUTTONS & URLS</label>
+
+                    <div class="link-config-row">
+                      <input type="checkbox" id="enable-btn-website" checked>
+                      <span class="link-label">🌐 Website:</span>
+                      <input type="url" id="welcome-url-website" class="form-control" value="https://flo-z-ten.vercel.app/">
+                    </div>
+
+                    <div class="link-config-row">
+                      <input type="checkbox" id="enable-btn-linkedin" checked>
+                      <span class="link-label">💼 LinkedIn:</span>
+                      <input type="url" id="welcome-url-linkedin" class="form-control" value="https://www.linkedin.com/company/143191164/admin/dashboard/">
+                    </div>
+
+                    <div class="link-config-row">
+                      <input type="checkbox" id="enable-btn-instagram" checked>
+                      <span class="link-label">📸 Instagram:</span>
+                      <input type="url" id="welcome-url-instagram" class="form-control" value="https://www.instagram.com/floz.official?igsh=MXVsaGdtZHFyem43Nw%3D%3D">
+                    </div>
+
+                    <div class="link-config-row">
+                      <input type="checkbox" id="enable-btn-github" checked>
+                      <span class="link-label">💻 GitHub:</span>
+                      <input type="url" id="welcome-url-github" class="form-control" value="https://github.com/floz-tech">
+                    </div>
+
+                    <div class="link-config-row">
+                      <input type="checkbox" id="enable-btn-discord" checked>
+                      <span class="link-label">💬 Discord:</span>
+                      <input type="url" id="welcome-url-discord" class="form-control" value="https://discord.com/invite/xDNYCTH6x">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary mt-3 w-100" id="btn-save-welcome-cfg">
+                      <span>💾</span> Save Welcome DM Settings
                     </button>
                   </form>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
 
-        <!-- 6. DISCORD COMMAND SIMULATOR TAB -->
-        <section class="tab-pane" id="tab-simulator">
-          <div class="pane-header">
-            <div>
-              <h1 class="pane-title">DISCORD INTERACTION SIMULATOR</h1>
-              <p class="pane-subtitle">Test and visualize FLOZ slash commands and natural chat directly.</p>
-            </div>
-          </div>
-
-          <div class="simulator-layout">
-            <div class="simulator-controls">
-              <div class="card">
-                <div class="card-header">
-                  <span class="card-title">⚡ EXECUTE SLASH COMMAND</span>
+            <!-- Subtab 2: Moderation Console -->
+            <div class="admin-subtab-pane" id="subtab-moderation">
+              <div class="mod-grid">
+                <!-- Channel Operations -->
+                <div class="card">
+                  <div class="card-header">
+                    <span class="card-title">🔒 CHANNEL ACCESS CONTROL</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label class="form-label">TARGET CHANNEL</label>
+                      <input type="text" id="mod-channel-name" class="form-control" value="#general" placeholder="#channel-name">
+                    </div>
+                    <div class="button-row">
+                      <button class="btn btn-danger flex-1" id="btn-mod-lock">
+                        <span>🔒</span> Lock Channel
+                      </button>
+                      <button class="btn btn-success flex-1" id="btn-mod-unlock">
+                        <span>🔓</span> Unlock Channel
+                      </button>
+                    </div>
+                    <hr class="card-divider">
+                    <div class="form-group">
+                      <label class="form-label">SET SLOWMODE COOLDOWN</label>
+                      <div class="input-with-button">
+                        <select id="mod-slowmode-select" class="form-control">
+                          <option value="off">Off (Disable)</option>
+                          <option value="5s">5 Seconds</option>
+                          <option value="10s">10 Seconds</option>
+                          <option value="30s">30 Seconds</option>
+                          <option value="1m">1 Minute</option>
+                          <option value="5m">5 Minutes</option>
+                          <option value="10m">10 Minutes</option>
+                          <option value="1h">1 Hour</option>
+                        </select>
+                        <button class="btn btn-secondary" id="btn-mod-slowmode">Apply Slowmode</button>
+                      </div>
+                    </div>
+                    <hr class="card-divider">
+                    <div class="form-group">
+                      <label class="form-label">BULK CLEAR MESSAGES</label>
+                      <div class="input-with-button">
+                        <input type="number" id="mod-clear-amount" class="form-control" min="1" max="100" value="25" placeholder="Amount (1-100)">
+                        <button class="btn btn-warning" id="btn-mod-clear">Purge Messages</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="card-body">
-                  <div class="form-group">
-                    <label class="form-label">SELECT COMMAND</label>
-                    <select id="sim-command-select" class="form-control">
-                      <option value="/help">/help — Interactive Command Dashboard</option>
-                      <option value="/rules">/rules — Server Community Guidelines</option>
-                      <option value="/status">/status — System Telemetry & Ping</option>
-                      <option value="/welcome-dm">/welcome-dm preview — Welcome DM & Buttons</option>
-                      <option value="/warn">/warn &lt;user&gt; &lt;reason&gt;</option>
-                      <option value="/mute">/mute &lt;user&gt; &lt;duration&gt; &lt;reason&gt;</option>
-                      <option value="/lock">/lock — Lock Channel</option>
-                      <option value="/unlock">/unlock — Unlock Channel</option>
-                      <option value="/slowmode">/slowmode &lt;time&gt;</option>
-                      <option value="/clear">/clear &lt;amount&gt;</option>
-                      <option value="/ai">/ai &lt;prompt&gt;</option>
+
+                <!-- Member Moderation -->
+                <div class="card">
+                  <div class="card-header">
+                    <span class="card-title">👤 MEMBER DISCIPLINARY ACTIONS</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label class="form-label">TARGET MEMBER (@tag or User ID)</label>
+                      <input type="text" id="mod-target-user" class="form-control" placeholder="@username or 123456789012345678">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">REASON</label>
+                      <input type="text" id="mod-reason" class="form-control" placeholder="Violation of Rule 03 (Spamming)">
+                    </div>
+
+                    <div class="action-grid-mod">
+                      <div class="mod-action-box">
+                        <label class="box-label">TIMEOUT / MUTE</label>
+                        <div class="input-with-button">
+                          <select id="mod-mute-duration" class="form-control">
+                            <option value="10s">10 Seconds</option>
+                            <option value="10m" selected>10 Minutes</option>
+                            <option value="1h">1 Hour</option>
+                            <option value="1d">1 Day</option>
+                            <option value="7d">7 Days</option>
+                          </select>
+                          <button class="btn btn-warning" id="btn-mod-mute">Mute</button>
+                        </div>
+                        <button class="btn btn-secondary btn-sm mt-1" id="btn-mod-unmute">Remove Mute</button>
+                      </div>
+
+                      <div class="mod-action-box">
+                        <label class="box-label">FORMAL WARNING</label>
+                        <button class="btn btn-warning w-100" id="btn-mod-warn">
+                          <span>⚠️</span> Issue Warning
+                        </button>
+                      </div>
+
+                      <div class="mod-action-box">
+                        <label class="box-label">SEVERITY PUNISHMENT</label>
+                        <div class="button-row">
+                          <button class="btn btn-danger flex-1" id="btn-mod-kick">👢 Kick</button>
+                          <button class="btn btn-danger flex-1" id="btn-mod-ban">🔨 Ban</button>
+                        </div>
+                        <button class="btn btn-secondary btn-sm mt-1 w-100" id="btn-mod-unban">Unban by User ID</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtab 3: Audit Logs -->
+            <div class="admin-subtab-pane" id="subtab-audit">
+              <div class="filter-card">
+                <div class="filter-row">
+                  <div class="filter-col">
+                    <label class="filter-label">FILTER BY ACTION</label>
+                    <select id="log-filter-action" class="form-control">
+                      <option value="all">All Actions</option>
+                      <option value="Warn">Warn</option>
+                      <option value="Mute">Mute</option>
+                      <option value="Unmute">Unmute</option>
+                      <option value="Kick">Kick</option>
+                      <option value="Ban">Ban</option>
+                      <option value="Unban">Unban</option>
+                      <option value="Lock">Lock</option>
+                      <option value="Unlock">Unlock</option>
+                      <option value="Slowmode">Slowmode</option>
+                      <option value="Clear">Clear</option>
+                      <option value="Nick">Nick</option>
                     </select>
                   </div>
 
-                  <div id="sim-params-container">
-                    <!-- Dynamic parameters based on command -->
+                  <div class="filter-col flex-2">
+                    <label class="filter-label">SEARCH USER OR MODERATOR</label>
+                    <input type="text" id="log-search-input" class="form-control" placeholder="Search by username, tag, or target...">
                   </div>
 
-                  <button class="btn btn-primary w-100 mt-3" id="btn-run-sim">
-                    <span>▶</span> Simulate Discord Interaction
-                  </button>
+                  <div class="filter-col" style="align-self:flex-end;">
+                    <button class="btn btn-secondary" id="btn-refresh-logs">🔄 Refresh</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card mt-3">
+                <div class="table-container">
+                  <table class="data-table" id="audit-table">
+                    <thead>
+                      <tr>
+                        <th>TIME</th>
+                        <th>ACTION</th>
+                        <th>TARGET</th>
+                        <th>MODERATOR</th>
+                        <th>DURATION</th>
+                        <th>REASON / DETAILS</th>
+                      </tr>
+                    </thead>
+                    <tbody id="audit-table-body">
+                      <tr>
+                        <td colspan="6" class="text-center text-muted">Loading audit log entries...</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
 
-            <div class="simulator-preview">
-              <div class="discord-chat-frame">
-                <div class="discord-channel-header">
-                  <span class="channel-hash">#</span>
-                  <span class="channel-title">commands-preview</span>
-                  <span class="channel-desc">| FLOZ // CORE Interactive Discord Output</span>
+            <!-- Subtab 4: Warning Vault -->
+            <div class="admin-subtab-pane" id="subtab-warnings">
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">⚠️ WARNING VAULT & HISTORY</span>
+                  <span class="badge badge-warning" id="inspector-count-badge">0 Records</span>
                 </div>
-                <div class="discord-messages-body" id="sim-output-viewport">
-                  <div class="sim-welcome-msg">
-                    Select a slash command on the left and click <strong>Simulate</strong> to see the exact Discord embed response!
+                <div class="card-body">
+                  <div class="table-container">
+                    <table class="data-table" id="warnings-table">
+                      <thead>
+                        <tr>
+                          <th>WARNING ID</th>
+                          <th>USER</th>
+                          <th>REASON</th>
+                          <th>MODERATOR</th>
+                          <th>DATE & TIME</th>
+                          <th>ACTION</th>
+                        </tr>
+                      </thead>
+                      <tbody id="warnings-table-body">
+                        <tr>
+                          <td colspan="6" class="text-center text-muted">No active warnings in database.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtab 5: Security & Routing -->
+            <div class="admin-subtab-pane" id="subtab-security">
+              <div class="config-grid">
+                <!-- Channel Routing Card -->
+                <div class="card">
+                  <div class="card-header">
+                    <span class="card-title">⚙️ SYSTEM CHANNELS & ROUTING</span>
+                  </div>
+                  <div class="card-body">
+                    <form id="form-server-config">
+                      <div class="form-group">
+                        <label class="form-label">MODERATION LOG CHANNEL</label>
+                        <input type="text" id="config-log-channel" class="form-control" placeholder="e.g. 102938475610293847 or #mod-logs">
+                        <span class="form-help">Channel where structured <code>FLOZ // MODERATION</code> embeds are posted.</span>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label">OFFICIAL RULES CHANNEL</label>
+                        <input type="text" id="config-rules-channel" class="form-control" placeholder="e.g. 102938475610293848 or #rules">
+                        <span class="form-help">Target channel for <code>/rules</code> broadcast.</span>
+                      </div>
+
+                      <button type="submit" class="btn btn-secondary mt-2 w-100">
+                        <span>💾</span> Save Channel Routing
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+                <!-- Admin Password Management Card -->
+                <div class="card">
+                  <div class="card-header">
+                    <span class="card-title">🔐 CHANGE ADMIN PASSCODE</span>
+                  </div>
+                  <div class="card-body">
+                    <form id="form-change-password">
+                      <div class="form-group">
+                        <label class="form-label">CURRENT PASSCODE</label>
+                        <input type="password" id="input-curr-pwd" class="form-control" placeholder="••••••••••••" required>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label">NEW PASSCODE</label>
+                        <input type="password" id="input-new-pwd" class="form-control" placeholder="Minimum 6 characters" minlength="6" required>
+                      </div>
+
+                      <button type="submit" class="btn btn-warning w-100" id="btn-change-pwd">
+                        <span>🔑</span> Update Admin Passcode
+                      </button>
+                    </form>
                   </div>
                 </div>
               </div>
