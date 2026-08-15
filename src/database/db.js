@@ -240,7 +240,7 @@ const welcomeConfigRepo = {
       guild_id: guildId,
       enabled: true,
       custom_message: null,
-      website_url: 'https://floz-official.floz-tech-official.workers.dev/',
+      website_url: 'https://flo-z-ten.vercel.app/',
       linkedin_url: 'https://www.linkedin.com/company/143191164/admin/dashboard/',
       instagram_url: 'https://www.instagram.com/floz.official?igsh=MXVsaGdtZHFyem43Nw%3D%3D',
       github_url: 'https://github.com/floz-tech',
