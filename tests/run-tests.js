@@ -1,7 +1,7 @@
 /**
  * FLOZ // AUTOMATED TEST SUITE
  * Verifies Natural Chat Mode, OpenRouter Multi-Key Rotation, Auto Welcome DM System,
- * Duration Parsing, Permissions & Hierarchy, Database Persistence, and Slash Commands.
+ * Admin Authentication & Security, Duration Parsing, Permissions, and Slash Commands.
  */
 
 const assert = require('assert');
@@ -12,6 +12,7 @@ const { warningsRepo, logsRepo, configRepo, welcomeConfigRepo, welcomedMembersRe
 const { askAI, detectLanguage } = require('../src/services/aiService');
 const { KeyPoolManager } = require('../src/services/keyRotationService');
 const { buildWelcomePayload, handleMemberJoin } = require('../src/services/welcomeDmService');
+const { authService } = require('../src/services/authService');
 const { createSuccessEmbed, createErrorEmbed, createModLogEmbed, createRulesEmbed, createHelpEmbed } = require('../src/utils/embedBuilder');
 const { loadCommands } = require('../src/commands');
 
@@ -44,13 +45,36 @@ async function asyncTest(name, fn) {
 
 async function runAllTests() {
   console.log('\n\x1b[36m====================================================');
-  console.log('  FLOZ // TEST SUITE (NATURAL CHAT, MULTI-KEY & WELCOME DM)');
+  console.log('  FLOZ // TEST SUITE (SECURITY, MULTI-KEY & WELCOME DM)');
   console.log('====================================================\x1b[0m\n');
 
   // -------------------------------------------------------------
-  // 1. Natural Chat & Language Detection Tests
+  // 1. Admin Authentication & Security Tests
   // -------------------------------------------------------------
-  console.log('\x1b[35m[1/8] Natural Chat & Auto Language Detection\x1b[0m');
+  console.log('\x1b[35m[1/9] Admin Authentication & Security Gate\x1b[0m');
+
+  test('Verify admin passcode authentication', () => {
+    const valid = authService.verifyPassword(process.env.ADMIN_PASSWORD || 'floz@admin2026');
+    const invalid = authService.verifyPassword('wrong_password_123');
+
+    assert.strictEqual(valid, true, 'Valid admin password must authenticate');
+    assert.strictEqual(invalid, false, 'Invalid admin password must be rejected');
+  });
+
+  test('Create, validate, and revoke session tokens', () => {
+    const { token, expiresAt } = authService.createSession();
+    assert.ok(token.startsWith('floz_sec_'));
+    assert.ok(expiresAt > Date.now());
+
+    assert.strictEqual(authService.validateSession(token), true);
+    authService.revokeSession(token);
+    assert.strictEqual(authService.validateSession(token), false);
+  });
+
+  // -------------------------------------------------------------
+  // 2. Natural Chat & Language Detection Tests
+  // -------------------------------------------------------------
+  console.log('\n\x1b[35m[2/9] Natural Chat & Auto Language Detection\x1b[0m');
 
   test('Auto detect Thanglish, Tamil, and English', () => {
     assert.strictEqual(detectLanguage('Linux-la Java install panna mudila'), 'thanglish');
@@ -67,9 +91,9 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 2. OpenRouter Multi-Key Rotation Pool Tests
+  // 3. OpenRouter Multi-Key Rotation Pool Tests
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[2/8] OpenRouter Multi-Key Rotation Pool\x1b[0m');
+  console.log('\n\x1b[35m[3/9] OpenRouter Multi-Key Rotation Pool\x1b[0m');
 
   test('Initialize pool with 5 distinct keys from env', () => {
     const pool = new KeyPoolManager();
@@ -109,11 +133,11 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 3. Auto Welcome DM System Tests
+  // 4. Auto Welcome DM System Tests
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[3/8] Auto Welcome DM System & Link Buttons\x1b[0m');
+  console.log('\n\x1b[35m[4/9] Auto Welcome DM System & Link Buttons\x1b[0m');
 
-  test('Generate Welcome DM payload with 5 social link buttons', () => {
+  test('Generate Welcome DM payload with 5 social link buttons and https://flo-z-ten.vercel.app/', () => {
     const mockMember = {
       id: 'user_new_123',
       user: { username: 'NewDeveloper', tag: 'NewDeveloper#0001', bot: false },
@@ -130,6 +154,7 @@ async function runAllTests() {
     const buttons = payload.components[0].components;
     assert.strictEqual(buttons.length, 5);
     assert.strictEqual(buttons[0].data.label, 'Website');
+    assert.strictEqual(buttons[0].data.url, 'https://flo-z-ten.vercel.app/');
     assert.strictEqual(buttons[1].data.label, 'LinkedIn');
     assert.strictEqual(buttons[2].data.label, 'Instagram');
     assert.strictEqual(buttons[3].data.label, 'GitHub');
@@ -158,9 +183,9 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 4. Duration Parser Tests
+  // 5. Duration Parser Tests
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[4/8] Duration Parser & Human Formatter\x1b[0m');
+  console.log('\n\x1b[35m[5/9] Duration Parser & Human Formatter\x1b[0m');
 
   test('Parse 10s, 10m, 1h, 1d, 7d durations', () => {
     assert.strictEqual(parseDuration('10s').ms, 10000);
@@ -171,9 +196,9 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 5. Role Hierarchy Guard Tests
+  // 6. Role Hierarchy Guard Tests
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[5/8] Role Hierarchy & Permission Guard\x1b[0m');
+  console.log('\n\x1b[35m[6/9] Role Hierarchy & Permission Guard\x1b[0m');
 
   test('Allow moderation when mod role > target role and bot > target', () => {
     const mod = { id: 'mod_1', guild: { ownerId: 'owner_999' }, roles: { highest: { position: 10 } } };
@@ -194,9 +219,9 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 6. Persistent Database Tests
+  // 7. Persistent Database Tests
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[6/8] Persistent Database & Schemas\x1b[0m');
+  console.log('\n\x1b[35m[7/9] Persistent Database & Schemas\x1b[0m');
 
   test('Add and fetch warnings with unique WARN- ID', () => {
     const testUserId = 'test_user_' + Date.now();
@@ -206,9 +231,9 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 7. Embed Design System Tests
+  // 8. Futuristic Embed Design System
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[7/8] Futuristic Embed Design System\x1b[0m');
+  console.log('\n\x1b[35m[8/9] Futuristic Embed Design System\x1b[0m');
 
   test('Generate Success, Error, ModLog, Rules, Help embeds', () => {
     const s = createSuccessEmbed('OK', 'Done');
@@ -225,9 +250,9 @@ async function runAllTests() {
   });
 
   // -------------------------------------------------------------
-  // 8. Slash Command Matrix Integrity
+  // 9. Slash Command Matrix Integrity
   // -------------------------------------------------------------
-  console.log('\n\x1b[35m[8/8] Slash Command Matrix Integrity\x1b[0m');
+  console.log('\n\x1b[35m[9/9] Slash Command Matrix Integrity\x1b[0m');
 
   test('Load all command modules without syntax or schema errors', () => {
     const commands = loadCommands();
@@ -240,7 +265,7 @@ async function runAllTests() {
   // -------------------------------------------------------------
   console.log('\n====================================================');
   console.log(`\x1b[1mTEST RESULTS: ${passedTests}/${totalTests} PASSED\x1b[0m`);
-  console.log('\x1b[32m✔ AUTO WELCOME DM & FLOZ CORE 100% OPERATIONAL!\x1b[0m');
+  console.log('\x1b[32m✔ ADMIN AUTHENTICATION & CORE 100% OPERATIONAL!\x1b[0m');
   console.log('====================================================\n');
 }
 

@@ -1,7 +1,7 @@
 /**
  * FLOZ // COMMAND CENTER CLIENT ENGINE
- * Handles client-side reactivity, AI Chat pipeline, Moderation Console,
- * Audit Log filtering, and Discord Simulator.
+ * Handles client-side reactivity, Admin Authentication, Welcome DM configuration,
+ * AI Chat pipeline, Moderation Console, Audit Log filtering, and Discord Simulator.
  */
 
 // Application State
@@ -12,7 +12,9 @@ const state = {
   userId: 'web_user_' + Math.random().toString(36).substring(2, 6),
   uptimeSeconds: 0,
   logs: [],
-  warnings: []
+  warnings: [],
+  authToken: localStorage.getItem('floz_admin_token') || null,
+  isAuthenticated: false
 };
 
 // DOM Elements Cache
@@ -21,19 +23,22 @@ const elements = {
   navItems: document.querySelectorAll('.nav-item'),
   tabPanes: document.querySelectorAll('.tab-pane'),
 
-  // Header stats
+  // Header stats & Auth
   headerAiStatus: document.getElementById('header-ai-status'),
   headerPing: document.getElementById('header-ping'),
   headerUptime: document.getElementById('header-uptime'),
   botConnectionBadge: document.getElementById('bot-connection-badge'),
+  adminAuthWidget: document.getElementById('admin-auth-widget'),
+  btnOpenLogin: document.getElementById('btn-open-login'),
+  configLockBadge: document.getElementById('config-lock-badge'),
 
-  // Language Toggles
-  pillEn: document.getElementById('pill-lang-en'),
-  pillThanglish: document.getElementById('pill-lang-thanglish'),
-  chatLangEn: document.getElementById('chat-lang-en'),
-  chatLangThanglish: document.getElementById('chat-lang-thanglish'),
-  chatActiveLangBadge: document.getElementById('chat-active-lang-badge'),
-  chatLangIndicator: document.getElementById('chat-lang-indicator'),
+  // Auth Modal
+  loginModal: document.getElementById('login-modal'),
+  adminLoginForm: document.getElementById('admin-login-form'),
+  adminPasswordInput: document.getElementById('admin-password-input'),
+  btnTogglePwd: document.getElementById('btn-toggle-pwd'),
+  loginErrorMsg: document.getElementById('login-error-msg'),
+  btnCloseLogin: document.getElementById('btn-close-login'),
 
   // Overview Stats
   statMembers: document.getElementById('stat-members'),
@@ -80,12 +85,29 @@ const elements = {
   logSearchInput: document.getElementById('log-search-input'),
   btnRefreshLogs: document.getElementById('btn-refresh-logs'),
 
-  // Server Config
+  // Server Config & Welcome DM
+  adminBadgeIndicator: document.getElementById('admin-badge-indicator'),
+  formWelcomeConfig: document.getElementById('form-welcome-config'),
+  welcomeDmStatusBadge: document.getElementById('welcome-dm-status-badge'),
+  welcomeEnabledToggle: document.getElementById('welcome-enabled-toggle'),
+  welcomeCustomMessage: document.getElementById('welcome-custom-message'),
+  welcomeUrlWebsite: document.getElementById('welcome-url-website'),
+  welcomeUrlLinkedin: document.getElementById('welcome-url-linkedin'),
+  welcomeUrlInstagram: document.getElementById('welcome-url-instagram'),
+  welcomeUrlGithub: document.getElementById('welcome-url-github'),
+  welcomeUrlDiscord: document.getElementById('welcome-url-discord'),
+  enableBtnWebsite: document.getElementById('enable-btn-website'),
+  enableBtnLinkedin: document.getElementById('enable-btn-linkedin'),
+  enableBtnInstagram: document.getElementById('enable-btn-instagram'),
+  enableBtnGithub: document.getElementById('enable-btn-github'),
+  enableBtnDiscord: document.getElementById('enable-btn-discord'),
+
   formServerConfig: document.getElementById('form-server-config'),
   configLogChannel: document.getElementById('config-log-channel'),
   configRulesChannel: document.getElementById('config-rules-channel'),
-  configDefaultLang: document.getElementById('config-default-lang'),
-  rulesPreviewContainer: document.getElementById('rules-preview-container'),
+  formChangePassword: document.getElementById('form-change-password'),
+  inputCurrPwd: document.getElementById('input-curr-pwd'),
+  inputNewPwd: document.getElementById('input-new-pwd'),
 
   // Simulator
   simCommandSelect: document.getElementById('sim-command-select'),
@@ -98,52 +120,228 @@ const elements = {
 };
 
 // ==========================================
-// 1. INITIALIZATION & ROUTING
+// 1. AUTHENTICATED FETCH HELPER
 // ==========================================
-document.addEventListener('DOMContentLoaded', () => {
-  initTabs();
-  initLanguage();
-  initAIChat();
-  initModeration();
-  initAuditLogs();
-  initServerConfig();
-  initSimulator();
+async function authFetch(url, options = {}) {
+  const headers = options.headers || {};
+  if (state.authToken) {
+    headers['Authorization'] = `Bearer ${state.authToken}`;
+  }
+  if (!headers['Content-Type'] && options.body) {
+    headers['Content-Type'] = 'application/json';
+  }
 
-  // Polling telemetry
-  fetchStatus();
-  fetchLogs();
-  fetchWarnings();
-  fetchConfig();
+  const res = await fetch(url, { ...options, headers });
 
-  setInterval(tickUptime, 1000);
-  setInterval(fetchStatus, 15000);
-});
+  if (res.status === 401) {
+    state.isAuthenticated = false;
+    updateAuthUI();
+    openLoginModal('Admin authentication required for this action.');
+    throw new Error('Unauthorized');
+  }
 
-// Toast System
-function showToast(message, type = 'info') {
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  toast.innerText = message;
-  elements.toastContainer.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    setTimeout(() => toast.remove(), 300);
-  }, 3500);
+  return res;
 }
 
-// Tab Switching
-function initTabs() {
-  elements.navItems.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-tab');
-      switchTab(target);
+// ==========================================
+// 2. ADMIN AUTHENTICATION ENGINE
+// ==========================================
+function initAuth() {
+  // Check existing token
+  verifyCurrentSession();
+
+  // Open modal button
+  elements.btnOpenLogin?.addEventListener('click', () => openLoginModal());
+
+  // Close modal button
+  elements.btnCloseLogin?.addEventListener('click', () => closeLoginModal());
+
+  // Click outside to close
+  elements.loginModal?.addEventListener('click', (e) => {
+    if (e.target === elements.loginModal) closeLoginModal();
+  });
+
+  // Toggle show/hide password
+  elements.btnTogglePwd?.addEventListener('click', () => {
+    const input = elements.adminPasswordInput;
+    if (input.type === 'password') {
+      input.type = 'text';
+      elements.btnTogglePwd.innerText = '🔒';
+    } else {
+      input.type = 'password';
+      elements.btnTogglePwd.innerText = '👁️';
+    }
+  });
+
+  // Handle Login Submit
+  elements.adminLoginForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const password = elements.adminPasswordInput.value.trim();
+    if (!password) return;
+
+    elements.loginErrorMsg.classList.add('hidden');
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+
+      const data = await res.json();
+
+      if (data.success && data.token) {
+        state.authToken = data.token;
+        state.isAuthenticated = true;
+        localStorage.setItem('floz_admin_token', data.token);
+
+        closeLoginModal();
+        updateAuthUI();
+        showToast('👑 Admin Authentication Successful! Full controls unlocked.', 'success');
+        fetchConfig();
+      } else {
+        elements.loginErrorMsg.innerText = data.error || 'Invalid administrator password.';
+        elements.loginErrorMsg.classList.remove('hidden');
+      }
+    } catch (err) {
+      elements.loginErrorMsg.innerText = 'Connection error during authentication.';
+      elements.loginErrorMsg.classList.remove('hidden');
+    }
+  });
+
+  // Handle Password Change
+  elements.formChangePassword?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const currentPassword = elements.inputCurrPwd.value.trim();
+    const newPassword = elements.inputNewPwd.value.trim();
+
+    if (!currentPassword || !newPassword) return;
+
+    try {
+      const res = await authFetch('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        showToast('Admin password updated successfully! Please re-login with your new passcode.', 'success');
+        elements.inputCurrPwd.value = '';
+        elements.inputNewPwd.value = '';
+        logout();
+      } else {
+        showToast(data.error || 'Failed to change password.', 'error');
+      }
+    } catch (err) {
+      if (err.message !== 'Unauthorized') {
+        showToast('Error changing admin password.', 'error');
+      }
+    }
+  });
+}
+
+async function verifyCurrentSession() {
+  if (!state.authToken) {
+    state.isAuthenticated = false;
+    updateAuthUI();
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/auth/verify', {
+      headers: { 'Authorization': `Bearer ${state.authToken}` }
+    });
+    const data = await res.json();
+
+    state.isAuthenticated = Boolean(data.authenticated);
+    if (!state.isAuthenticated) {
+      state.authToken = null;
+      localStorage.removeItem('floz_admin_token');
+    }
+    updateAuthUI();
+  } catch (_) {
+    state.isAuthenticated = false;
+    updateAuthUI();
+  }
+}
+
+function openLoginModal(customMessage = null) {
+  if (elements.loginModal) {
+    if (customMessage) {
+      elements.loginErrorMsg.innerText = customMessage;
+      elements.loginErrorMsg.classList.remove('hidden');
+    } else {
+      elements.loginErrorMsg.classList.add('hidden');
+    }
+    elements.adminPasswordInput.value = '';
+    elements.loginModal.classList.remove('hidden');
+    elements.adminPasswordInput.focus();
+  }
+}
+
+function closeLoginModal() {
+  if (elements.loginModal) {
+    elements.loginModal.classList.add('hidden');
+  }
+}
+
+function logout() {
+  if (state.authToken) {
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${state.authToken}` }
+    }).catch(() => null);
+  }
+  state.authToken = null;
+  state.isAuthenticated = false;
+  localStorage.removeItem('floz_admin_token');
+  updateAuthUI();
+  showToast('Logged out of Admin Session.', 'info');
+}
+
+function updateAuthUI() {
+  if (elements.adminAuthWidget) {
+    if (state.isAuthenticated) {
+      elements.adminAuthWidget.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge badge-cyan" style="font-size:11px;">👑 ADMIN</span>
+          <button class="btn btn-secondary btn-sm" id="btn-logout" title="Logout from admin session">Logout</button>
+        </div>
+      `;
+      document.getElementById('btn-logout')?.addEventListener('click', logout);
+    } else {
+      elements.adminAuthWidget.innerHTML = `
+        <button class="btn btn-outline-cyan btn-sm" id="btn-open-login">
+          <span>🔐</span> Admin Login
+        </button>
+      `;
+      document.getElementById('btn-open-login')?.addEventListener('click', () => openLoginModal());
+    }
+  }
+
+  if (elements.configLockBadge) {
+    elements.configLockBadge.innerText = state.isAuthenticated ? 'UNLOCKED' : '🔒 AUTH';
+    elements.configLockBadge.className = `nav-badge ${state.isAuthenticated ? 'neon' : ''}`;
+  }
+
+  if (elements.adminBadgeIndicator) {
+    elements.adminBadgeIndicator.innerText = state.isAuthenticated ? '👑 ADMIN AUTHENTICATED' : '🔒 GUEST (READ ONLY)';
+    elements.adminBadgeIndicator.className = `badge ${state.isAuthenticated ? 'badge-success' : 'badge-warning'}`;
+  }
+}
+
+// ==========================================
+// 3. TAB NAVIGATION MATRIX
+// ==========================================
+function initNavigation() {
+  elements.navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const tabId = item.getAttribute('data-tab');
+      switchTab(tabId);
     });
   });
 
-  if (elements.btnViewAllLogs) {
-    elements.btnViewAllLogs.addEventListener('click', () => switchTab('audit-logs'));
-  }
+  elements.btnViewAllLogs?.addEventListener('click', () => switchTab('audit-logs'));
 }
 
 function switchTab(tabId) {
@@ -159,10 +357,11 @@ function switchTab(tabId) {
 
   if (tabId === 'audit-logs') fetchLogs();
   if (tabId === 'moderation') fetchWarnings();
+  if (tabId === 'server-config') fetchConfig();
 }
 
 // ==========================================
-// 2. SYSTEM STATUS & TELEMETRY
+// 4. SYSTEM STATUS & TELEMETRY
 // ==========================================
 async function fetchStatus() {
   try {
@@ -208,44 +407,7 @@ if (elements.btnRefreshStats) {
 }
 
 // ==========================================
-// 3. LANGUAGE SWITCHING ENGINE
-// ==========================================
-function initLanguage() {
-  const switchLang = async (lang) => {
-    state.activeLang = lang;
-    const isThanglish = lang === 'thanglish';
-
-    // Update Pills
-    elements.pillEn?.classList.toggle('active', !isThanglish);
-    elements.pillThanglish?.classList.toggle('active', isThanglish);
-    elements.chatLangEn?.classList.toggle('active', !isThanglish);
-    elements.chatLangThanglish?.classList.toggle('active', isThanglish);
-
-    if (elements.chatActiveLangBadge) {
-      elements.chatActiveLangBadge.innerText = isThanglish ? '🇮🇳 THANGLISH MODE' : '🇬🇧 ENGLISH MODE';
-    }
-    if (elements.chatLangIndicator) {
-      elements.chatLangIndicator.innerText = isThanglish ? 'Active: Thanglish (Tamil + English)' : 'Active: English Mode';
-    }
-
-    try {
-      await fetch('/api/ai/language', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: state.userId, lang })
-      });
-      showToast(`Language switched to ${isThanglish ? '🇮🇳 Thanglish' : '🇬🇧 English'}`);
-    } catch (_) {}
-  };
-
-  elements.pillEn?.addEventListener('click', () => switchLang('en'));
-  elements.pillThanglish?.addEventListener('click', () => switchLang('thanglish'));
-  elements.chatLangEn?.addEventListener('click', () => switchLang('en'));
-  elements.chatLangThanglish?.addEventListener('click', () => switchLang('thanglish'));
-}
-
-// ==========================================
-// 4. FLOZ AI ASSISTANT CHAT
+// 5. FLOZ AI ASSISTANT CHAT
 // ==========================================
 function initAIChat() {
   // Quick Prompt Chips
@@ -318,8 +480,7 @@ function initAIChat() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sessionId: state.sessionId })
-    }).catch(() => null);
-
+    });
     elements.chatViewport.innerHTML = `
       <div class="chat-bubble ai-message">
         <div class="bubble-avatar">🧠</div>
@@ -329,19 +490,22 @@ function initAIChat() {
             <span class="bubble-time">Just now</span>
           </div>
           <div class="bubble-text">
-            Chat history cleared! 🧹 What would you like to work on now?
+            Chat cleared! How can I help you next? 🔥
           </div>
         </div>
       </div>
     `;
-    showToast('Conversation history reset.');
+    showToast('AI conversation memory reset.');
   });
 }
 
-function showTyping(show) {
-  if (elements.typingIndicator) {
-    elements.typingIndicator.classList.toggle('hidden', !show);
-    if (show) scrollChatToBottom();
+function showTyping(isTyping) {
+  if (!elements.typingIndicator) return;
+  if (isTyping) {
+    elements.typingIndicator.classList.remove('hidden');
+    scrollChatToBottom();
+  } else {
+    elements.typingIndicator.classList.add('hidden');
   }
 }
 
@@ -351,49 +515,9 @@ function scrollChatToBottom() {
   }
 }
 
-function formatMarkdown(text) {
-  if (!text) return '';
-
-  // 1. Code blocks with copy button
-  let formatted = text.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
-    const language = lang || 'code';
-    const cleanCode = code.trim();
-    const encoded = encodeURIComponent(cleanCode);
-
-    return `
-      <div class="code-block-container">
-        <div class="code-header">
-          <span>${language.toUpperCase()}</span>
-          <button class="btn-copy-code" data-code="${encoded}">Copy Code</button>
-        </div>
-        <pre><code class="lang-${language}">${escapeHtml(cleanCode)}</code></pre>
-      </div>
-    `;
-  });
-
-  // 2. Inline code
-  formatted = formatted.replace(/`([^`]+)`/g, '<code style="background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); color: #38bdf8;">$1</code>');
-
-  // 3. Bold & Italic
-  formatted = formatted.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  formatted = formatted.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-
-  // 4. Line breaks
-  formatted = formatted.replace(/\n/g, '<br>');
-
-  return formatted;
-}
-
-function escapeHtml(str) {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
 function appendMessageBubble(role, rawContent) {
+  if (!elements.chatViewport) return;
+
   const isUser = role === 'user';
   const bubble = document.createElement('div');
   bubble.className = `chat-bubble ${isUser ? 'user-message' : 'ai-message'}`;
@@ -413,7 +537,7 @@ function appendMessageBubble(role, rawContent) {
 
   // Attach copy listeners to new code blocks
   bubble.querySelectorAll('.btn-copy-code').forEach(btn => {
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', () => {
       const code = decodeURIComponent(btn.getAttribute('data-code'));
       navigator.clipboard.writeText(code).then(() => {
         btn.innerText = 'Copied! ✓';
@@ -427,14 +551,13 @@ function appendMessageBubble(role, rawContent) {
 }
 
 // ==========================================
-// 5. MODERATION CONSOLE & CONTROLS
+// 6. PROTECTED MODERATION CONSOLE & CONTROLS
 // ==========================================
 function initModeration() {
   const executeAction = async (action, data = {}) => {
     try {
-      const res = await fetch('/api/moderation/action', {
+      const res = await authFetch('/api/moderation/action', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, ...data })
       });
       const result = await res.json();
@@ -447,7 +570,9 @@ function initModeration() {
         showToast(result.error || 'Action failed.', 'error');
       }
     } catch (err) {
-      showToast('Network error executing moderation action.', 'error');
+      if (err.message !== 'Unauthorized') {
+        showToast('Error executing moderation action.', 'error');
+      }
     }
   };
 
@@ -503,21 +628,21 @@ function initModeration() {
   elements.btnModKick?.addEventListener('click', () => {
     const target = elements.modTargetUser.value.trim();
     if (!target) return showToast('Please enter a target member.', 'error');
-    const reason = elements.modReason.value.trim() || 'Kicked from server';
+    const reason = elements.modReason.value.trim() || 'Server member kick';
     executeAction('kick', { target, reason });
   });
 
   elements.btnModBan?.addEventListener('click', () => {
     const target = elements.modTargetUser.value.trim();
     if (!target) return showToast('Please enter a target member.', 'error');
-    const reason = elements.modReason.value.trim() || 'Permanently banned';
+    const reason = elements.modReason.value.trim() || 'Server ban applied';
     executeAction('ban', { target, reason });
   });
 
   elements.btnModUnban?.addEventListener('click', () => {
     const target = elements.modTargetUser.value.trim();
-    if (!target) return showToast('Please enter a User ID to unban.', 'error');
-    executeAction('unban', { target, reason: 'Unbanned via console' });
+    if (!target) return showToast('Please enter a target User ID to unban.', 'error');
+    executeAction('unban', { target, reason: 'Pardon granted by administrator' });
   });
 
   elements.btnModViewWarnings?.addEventListener('click', () => {
@@ -526,7 +651,9 @@ function initModeration() {
   });
 }
 
-// Fetch & Render Warnings
+// ==========================================
+// 7. WARNING VAULT
+// ==========================================
 async function fetchWarnings() {
   try {
     const res = await fetch('/api/warnings');
@@ -534,290 +661,285 @@ async function fetchWarnings() {
     if (!data.success) return;
 
     state.warnings = data.warnings || [];
+    renderWarningsTable(state.warnings);
     if (elements.inspectorCountBadge) {
       elements.inspectorCountBadge.innerText = `${state.warnings.length} Records`;
     }
-
-    if (!elements.warningsTableBody) return;
-
-    if (state.warnings.length === 0) {
-      elements.warningsTableBody.innerHTML = `
-        <tr><td colspan="6" class="text-center text-muted" style="padding: 24px;">No active warnings in database.</td></tr>
-      `;
-      return;
-    }
-
-    elements.warningsTableBody.innerHTML = state.warnings.map(w => {
-      const dateStr = new Date(w.created_at).toLocaleString();
-      return `
-        <tr>
-          <td><code style="color: #f59e0b;">${w.id}</code></td>
-          <td><strong>${escapeHtml(w.user_tag || w.user_id)}</strong></td>
-          <td>${escapeHtml(w.reason)}</td>
-          <td>${escapeHtml(w.moderator_tag || w.moderator_id)}</td>
-          <td><small>${dateStr}</small></td>
-          <td>
-            <button class="btn btn-danger btn-sm" onclick="deleteWarningRecord('${w.id}')">Pardon / Delete</button>
-          </td>
-        </tr>
-      `;
-    }).join('');
   } catch (err) {
     console.error('Warnings fetch error:', err);
   }
 }
 
-window.deleteWarningRecord = async function(warningId) {
+function renderWarningsTable(warnings) {
+  if (!elements.warningsTableBody) return;
+
+  if (warnings.length === 0) {
+    elements.warningsTableBody.innerHTML = `
+      <tr><td colspan="6" class="text-center text-muted">No active warnings in database.</td></tr>
+    `;
+    return;
+  }
+
+  elements.warningsTableBody.innerHTML = warnings.map(w => `
+    <tr>
+      <td><span class="badge badge-warning">${escapeHtml(w.id)}</span></td>
+      <td><strong>${escapeHtml(w.user_tag || w.user_id)}</strong></td>
+      <td>${escapeHtml(w.reason)}</td>
+      <td>${escapeHtml(w.moderator_tag || w.moderator_id)}</td>
+      <td class="text-muted">${new Date(w.created_at).toLocaleString()}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteWarning('${w.id}')">Revoke</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+window.deleteWarning = async function(id) {
+  if (!confirm(`Are you sure you want to revoke warning ${id}?`)) return;
+
   try {
-    const res = await fetch(`/api/warnings/${warningId}`, { method: 'DELETE' });
+    const res = await authFetch(`/api/warnings/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (data.success) {
-      showToast(`Warning ${warningId} pardoned.`, 'success');
+      showToast(data.message, 'success');
       fetchWarnings();
       fetchStatus();
+    } else {
+      showToast(data.error || 'Failed to remove warning.', 'error');
     }
   } catch (err) {
-    showToast('Failed to delete warning record.', 'error');
+    if (err.message !== 'Unauthorized') {
+      showToast('Error removing warning.', 'error');
+    }
   }
 };
 
 // ==========================================
-// 6. AUDIT & MODERATION LOGS
+// 8. AUDIT LOG EXPLORER
 // ==========================================
-function initAuditLogs() {
-  elements.logFilterAction?.addEventListener('change', fetchLogs);
-  elements.logSearchInput?.addEventListener('input', debounce(fetchLogs, 300));
-  elements.btnRefreshLogs?.addEventListener('click', () => {
-    fetchLogs();
-    showToast('Audit logs refreshed.', 'success');
-  });
-}
-
-function debounce(func, wait) {
-  let timeout;
-  return function(...args) {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func.apply(this, args), wait);
-  };
-}
-
 async function fetchLogs() {
   try {
     const action = elements.logFilterAction ? elements.logFilterAction.value : 'all';
-    const query = elements.logSearchInput ? elements.logSearchInput.value.trim() : '';
+    const search = elements.logSearchInput ? elements.logSearchInput.value.trim() : '';
 
-    let url = `/api/logs?limit=100`;
-    if (action && action !== 'all') url += `&action=${encodeURIComponent(action)}`;
-    if (query) url += `&target=${encodeURIComponent(query)}`;
+    const params = new URLSearchParams({ limit: '100' });
+    if (action !== 'all') params.append('action', action);
+    if (search) params.append('target', search);
 
-    const res = await fetch(url);
+    const res = await fetch(`/api/logs?${params.toString()}`);
     const data = await res.json();
     if (!data.success) return;
 
     state.logs = data.logs || [];
-
-    // Render Overview Mini-logs
-    if (elements.overviewMiniLogs) {
-      if (state.logs.length === 0) {
-        elements.overviewMiniLogs.innerHTML = `<div class="empty-state">No recent moderation events logged.</div>`;
-      } else {
-        elements.overviewMiniLogs.innerHTML = state.logs.slice(0, 5).map(l => {
-          const time = new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          return `
-            <div class="mini-log-item">
-              <div>
-                <strong style="color: #00f0ff;">[${l.action.toUpperCase()}]</strong>
-                <span>${escapeHtml(l.target_tag || l.target_id || 'Channel')}</span>
-              </div>
-              <span class="text-muted" style="font-size: 11px;">${time}</span>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    // Render Full Table
-    if (!elements.auditTableBody) return;
-
-    if (state.logs.length === 0) {
-      elements.auditTableBody.innerHTML = `
-        <tr><td colspan="6" class="text-center text-muted" style="padding: 24px;">No matching log events found.</td></tr>
-      `;
-      return;
-    }
-
-    elements.auditTableBody.innerHTML = state.logs.map(l => {
-      const timeStr = new Date(l.created_at).toLocaleString();
-      const isPunish = ['Ban', 'Kick', 'Mute', 'Warn'].includes(l.action);
-      const actionBadge = `<span class="badge ${isPunish ? 'badge-warning' : 'badge-cyan'}">${l.action.toUpperCase()}</span>`;
-
-      return `
-        <tr>
-          <td><small>${timeStr}</small></td>
-          <td>${actionBadge}</td>
-          <td><strong>${escapeHtml(l.target_tag || l.target_id || 'N/A')}</strong></td>
-          <td>${escapeHtml(l.moderator_tag || l.moderator_id || 'System')}</td>
-          <td><code>${l.duration || '-'}</code></td>
-          <td>${escapeHtml(l.reason || 'No details provided')}</td>
-        </tr>
-      `;
-    }).join('');
+    renderAuditTable(state.logs);
+    renderOverviewMiniLogs(state.logs);
   } catch (err) {
-    console.error('Audit logs fetch error:', err);
+    console.error('Logs fetch error:', err);
   }
 }
 
-// ==========================================
-// 7. SERVER CONFIGURATION & RULES
-// ==========================================
-function initServerConfig() {
-  elements.formServerConfig?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const logChannel = elements.configLogChannel.value.trim();
-    const rulesChannel = elements.configRulesChannel.value.trim();
-    const defaultLang = elements.configDefaultLang.value;
+function renderAuditTable(logs) {
+  if (!elements.auditTableBody) return;
 
-    try {
-      if (logChannel) await saveConfigKey('log_channel_id', logChannel);
-      if (rulesChannel) await saveConfigKey('rules_channel_id', rulesChannel);
-      if (defaultLang) await saveConfigKey('default_lang', defaultLang);
+  if (logs.length === 0) {
+    elements.auditTableBody.innerHTML = `
+      <tr><td colspan="6" class="text-center text-muted">No audit logs matching criteria.</td></tr>
+    `;
+    return;
+  }
 
-      showToast('Server settings updated persistently.', 'success');
-      fetchConfig();
-    } catch (err) {
-      showToast('Failed to update server configuration.', 'error');
-    }
+  elements.auditTableBody.innerHTML = logs.map(l => `
+    <tr>
+      <td class="text-muted" style="white-space:nowrap;">${new Date(l.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
+      <td><span class="badge ${getActionBadgeClass(l.action)}">${escapeHtml(l.action)}</span></td>
+      <td><strong>${escapeHtml(l.target)}</strong></td>
+      <td>${escapeHtml(l.moderator)}</td>
+      <td>${l.duration ? `<span class="badge badge-cyan">${escapeHtml(l.duration)}</span>` : '<span class="text-muted">—</span>'}</td>
+      <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(l.reason)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderOverviewMiniLogs(logs) {
+  if (!elements.overviewMiniLogs) return;
+
+  const recent = logs.slice(0, 5);
+  if (recent.length === 0) {
+    elements.overviewMiniLogs.innerHTML = `<div class="empty-state">No recent moderation events logged.</div>`;
+    return;
+  }
+
+  elements.overviewMiniLogs.innerHTML = recent.map(l => `
+    <div class="mini-log-item">
+      <span class="badge ${getActionBadgeClass(l.action)}">${escapeHtml(l.action)}</span>
+      <span class="mini-log-target">${escapeHtml(l.target)}</span>
+      <span class="mini-log-time text-muted">${new Date(l.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    </div>
+  `).join('');
+}
+
+function getActionBadgeClass(action) {
+  const act = (action || '').toLowerCase();
+  if (act === 'ban' || act === 'kick' || act === 'lock') return 'badge-danger';
+  if (act === 'warn' || act === 'mute' || act === 'slowmode') return 'badge-warning';
+  if (act === 'unban' || act === 'unmute' || act === 'unlock') return 'badge-cyan';
+  return 'badge-cyan';
+}
+
+if (elements.logFilterAction) {
+  elements.logFilterAction.addEventListener('change', fetchLogs);
+}
+if (elements.logSearchInput) {
+  elements.logSearchInput.addEventListener('input', debounce(fetchLogs, 300));
+}
+if (elements.btnRefreshLogs) {
+  elements.btnRefreshLogs.addEventListener('click', () => {
+    fetchLogs();
+    showToast('Audit log stream refreshed.');
   });
 }
 
-async function saveConfigKey(key, value) {
-  return fetch('/api/config', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key, value })
-  });
-}
-
+// ==========================================
+// 9. SERVER CONFIGURATION & AUTO WELCOME DM
+// ==========================================
 async function fetchConfig() {
   try {
     const res = await fetch('/api/config');
     const data = await res.json();
     if (!data.success) return;
 
-    if (elements.configLogChannel && data.config.log_channel_id) {
-      elements.configLogChannel.value = data.config.log_channel_id;
-    }
-    if (elements.configRulesChannel && data.config.rules_channel_id) {
-      elements.configRulesChannel.value = data.config.rules_channel_id;
-    }
-    if (elements.configDefaultLang && data.config.default_lang) {
-      elements.configDefaultLang.value = data.config.default_lang;
+    // Populate Server Routing
+    if (data.config) {
+      if (elements.configLogChannel) elements.configLogChannel.value = data.config.log_channel_id || '';
+      if (elements.configRulesChannel) elements.configRulesChannel.value = data.config.rules_channel_id || '';
     }
 
-    // Render Rules Preview
-    if (elements.rulesPreviewContainer && data.rules) {
-      elements.rulesPreviewContainer.innerHTML = `
-        <h4 style="color: #00f0ff; margin-bottom: 8px;">${data.rules.title}</h4>
-        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 14px;">${data.rules.description}</p>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          ${data.rules.rules.map(r => `
-            <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px; border-left: 3px solid #00f0ff;">
-              <strong style="font-size: 12px; color: #fff;">${r.number} // ${r.title.toUpperCase()}</strong>
-              <p style="font-size: 11px; color: #94a3b8; margin-top: 2px;">${r.description}</p>
-            </div>
-          `).join('')}
-        </div>
-      `;
+    // Populate Welcome DM Config
+    if (data.welcomeConfig) {
+      const wc = data.welcomeConfig;
+      if (elements.welcomeEnabledToggle) elements.welcomeEnabledToggle.checked = Boolean(wc.enabled);
+      if (elements.welcomeDmStatusBadge) {
+        elements.welcomeDmStatusBadge.innerText = wc.enabled ? 'ENABLED' : 'DISABLED';
+        elements.welcomeDmStatusBadge.className = `badge ${wc.enabled ? 'badge-cyan' : 'badge-warning'}`;
+      }
+      if (elements.welcomeCustomMessage) elements.welcomeCustomMessage.value = wc.custom_message || '';
+      if (elements.welcomeUrlWebsite) elements.welcomeUrlWebsite.value = wc.website_url || '';
+      if (elements.welcomeUrlLinkedin) elements.welcomeUrlLinkedin.value = wc.linkedin_url || '';
+      if (elements.welcomeUrlInstagram) elements.welcomeUrlInstagram.value = wc.instagram_url || '';
+      if (elements.welcomeUrlGithub) elements.welcomeUrlGithub.value = wc.github_url || '';
+      if (elements.welcomeUrlDiscord) elements.welcomeUrlDiscord.value = wc.discord_url || '';
+
+      const le = wc.links_enabled || {};
+      if (elements.enableBtnWebsite) elements.enableBtnWebsite.checked = Boolean(le.website ?? true);
+      if (elements.enableBtnLinkedin) elements.enableBtnLinkedin.checked = Boolean(le.linkedin ?? true);
+      if (elements.enableBtnInstagram) elements.enableBtnInstagram.checked = Boolean(le.instagram ?? true);
+      if (elements.enableBtnGithub) elements.enableBtnGithub.checked = Boolean(le.github ?? true);
+      if (elements.enableBtnDiscord) elements.enableBtnDiscord.checked = Boolean(le.discord ?? true);
     }
   } catch (err) {
     console.error('Config fetch error:', err);
   }
 }
 
+function initConfigForms() {
+  // Save Welcome DM Form
+  elements.formWelcomeConfig?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const updates = {
+      enabled: elements.welcomeEnabledToggle.checked,
+      custom_message: elements.welcomeCustomMessage.value.trim() || null,
+      website_url: elements.welcomeUrlWebsite.value.trim(),
+      linkedin_url: elements.welcomeUrlLinkedin.value.trim(),
+      instagram_url: elements.welcomeUrlInstagram.value.trim(),
+      github_url: elements.welcomeUrlGithub.value.trim(),
+      discord_url: elements.welcomeUrlDiscord.value.trim(),
+      links_enabled: {
+        website: elements.enableBtnWebsite.checked,
+        linkedin: elements.enableBtnLinkedin.checked,
+        instagram: elements.enableBtnInstagram.checked,
+        github: elements.enableBtnGithub.checked,
+        discord: elements.enableBtnDiscord.checked
+      }
+    };
+
+    try {
+      const res = await authFetch('/api/welcome-config', {
+        method: 'POST',
+        body: JSON.stringify({ updates })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Auto Welcome DM settings saved successfully!', 'success');
+        fetchConfig();
+      } else {
+        showToast(data.error || 'Failed to save welcome settings.', 'error');
+      }
+    } catch (err) {
+      if (err.message !== 'Unauthorized') {
+        showToast('Error saving welcome configuration.', 'error');
+      }
+    }
+  });
+
+  // Save Server Routing Form
+  elements.formServerConfig?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const logChannel = elements.configLogChannel.value.trim();
+    const rulesChannel = elements.configRulesChannel.value.trim();
+
+    try {
+      if (logChannel) {
+        await authFetch('/api/config', {
+          method: 'POST',
+          body: JSON.stringify({ key: 'log_channel_id', value: logChannel })
+        });
+      }
+      if (rulesChannel) {
+        await authFetch('/api/config', {
+          method: 'POST',
+          body: JSON.stringify({ key: 'rules_channel_id', value: rulesChannel })
+        });
+      }
+      showToast('Channel routing saved successfully!', 'success');
+    } catch (err) {
+      if (err.message !== 'Unauthorized') {
+        showToast('Error saving server configuration.', 'error');
+      }
+    }
+  });
+}
+
 // ==========================================
-// 8. DISCORD COMMAND SIMULATOR
+// 10. DISCORD SIMULATOR
 // ==========================================
 function initSimulator() {
   const updateParams = () => {
     const cmd = elements.simCommandSelect.value;
     let html = '';
 
-    if (cmd === '/warn' || cmd === '/mute' || cmd === '/kick' || cmd === '/ban') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">USER</label>
-          <input type="text" id="sim-param-user" class="form-control" value="@alex_developer">
-        </div>
+    if (cmd === '/warn') {
+      html = `
+        <div class="form-group"><label class="form-label">USER</label><input type="text" id="sim-param-user" class="form-control" value="@alex_dev"></div>
+        <div class="form-group"><label class="form-label">REASON</label><input type="text" id="sim-param-reason" class="form-control" value="Rule 02 (Self-promotion in general)"></div>
       `;
-    }
-
-    if (cmd === '/mute') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">DURATION</label>
-          <select id="sim-param-duration" class="form-control">
-            <option value="10s">10 Seconds</option>
-            <option value="10m">10 Minutes</option>
-            <option value="1h">1 Hour</option>
-            <option value="1d">1 Day</option>
-            <option value="7d">7 Days</option>
-          </select>
-        </div>
+    } else if (cmd === '/mute') {
+      html = `
+        <div class="form-group"><label class="form-label">USER</label><input type="text" id="sim-param-user" class="form-control" value="@toxic_member"></div>
+        <div class="form-group"><label class="form-label">DURATION</label><input type="text" id="sim-param-duration" class="form-control" value="10m"></div>
+        <div class="form-group"><label class="form-label">REASON</label><input type="text" id="sim-param-reason" class="form-control" value="Repeated spamming"></div>
       `;
-    }
-
-    if (cmd === '/warn' || cmd === '/mute' || cmd === '/kick' || cmd === '/ban') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">REASON</label>
-          <input type="text" id="sim-param-reason" class="form-control" value="Spamming duplicate links in #dev-lounge">
-        </div>
+    } else if (cmd === '/slowmode') {
+      html = `
+        <div class="form-group"><label class="form-label">TIME</label><input type="text" id="sim-param-time" class="form-control" value="10s"></div>
       `;
-    }
-
-    if (cmd === '/slowmode') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">TIME</label>
-          <select id="sim-param-slowmode" class="form-control">
-            <option value="5s">5s</option>
-            <option value="10s">10s</option>
-            <option value="30s">30s</option>
-            <option value="1m">1m</option>
-            <option value="5m">5m</option>
-            <option value="off">off</option>
-          </select>
-        </div>
+    } else if (cmd === '/clear') {
+      html = `
+        <div class="form-group"><label class="form-label">AMOUNT</label><input type="number" id="sim-param-amount" class="form-control" value="20"></div>
       `;
-    }
-
-    if (cmd === '/clear') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">AMOUNT</label>
-          <input type="number" id="sim-param-amount" class="form-control" value="20" min="1" max="100">
-        </div>
-      `;
-    }
-
-    if (cmd === '/ai') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">PROMPT</label>
-          <input type="text" id="sim-param-prompt" class="form-control" value="Linux-la Java install panna mudila">
-        </div>
-      `;
-    }
-
-    if (cmd === '/language') {
-      html += `
-        <div class="form-group">
-          <label class="form-label">MODE</label>
-          <select id="sim-param-lang" class="form-control">
-            <option value="en">🇬🇧 English</option>
-            <option value="thanglish">🇮🇳 Thanglish</option>
-          </select>
-        </div>
+    } else if (cmd === '/ai') {
+      html = `
+        <div class="form-group"><label class="form-label">PROMPT</label><input type="text" id="sim-param-prompt" class="form-control" value="Linux-la Java install panna mudila"></div>
       `;
     }
 
@@ -829,150 +951,190 @@ function initSimulator() {
 
   elements.btnRunSim?.addEventListener('click', async () => {
     const cmd = elements.simCommandSelect.value;
-    renderSimulatedOutput(cmd);
+    let embedHtml = '';
+
+    if (cmd === '/help') {
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #00f0ff;">
+          <div class="embed-title">⚡ FLOZ // COMMAND DASHBOARD</div>
+          <div class="embed-desc">Modern digital command center & AI teammate for tech communities.</div>
+          <div class="embed-fields">
+            <div class="embed-field"><strong>🛡️ Server Control</strong><br><code>/lock</code>, <code>/unlock</code>, <code>/slowmode</code>, <code>/clear</code></div>
+            <div class="embed-field"><strong>⚖️ Moderation</strong><br><code>/mute</code>, <code>/unmute</code>, <code>/warn</code>, <code>/warnings</code>, <code>/kick</code>, <code>/ban</code>, <code>/unban</code></div>
+            <div class="embed-field"><strong>🧠 AI & Utility</strong><br><code>/ai &lt;prompt&gt;</code>, <code>/welcome-dm</code>, <code>/rules</code>, <code>/status</code></div>
+          </div>
+        </div>
+      `;
+    } else if (cmd === '/welcome-dm') {
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #00f0ff;">
+          <div class="embed-title">⚡ WELCOME TO FLOZ</div>
+          <div class="embed-desc">
+            Hey @alex_dev! 👋 Welcome to the <strong>FLOZ community</strong>.<br><br>
+            We're building, learning, creating and experimenting with technology together. 🚀<br><br>
+            Stay connected with FLOZ below. Glad to have you here! 🔥<br><br>
+            <strong>— FLOZ Team</strong>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;">
+            <span class="badge badge-cyan">🌐 Website</span>
+            <span class="badge badge-cyan">💼 LinkedIn</span>
+            <span class="badge badge-cyan">📸 Instagram</span>
+            <span class="badge badge-cyan">💻 GitHub</span>
+            <span class="badge badge-cyan">💬 Discord</span>
+          </div>
+        </div>
+      `;
+    } else if (cmd === '/rules') {
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #00f0ff;">
+          <div class="embed-title">📜 FLOZ // SERVER GUIDELINES</div>
+          <div class="embed-desc">
+            <strong>01. Respect & Professionalism:</strong> Zero tolerance for hate speech or harassment.<br>
+            <strong>02. No Spam or Promotion:</strong> Keep self-promotion in designated channels.<br>
+            <strong>03. Code & Tech Discussions:</strong> Use code blocks with language syntax.
+          </div>
+        </div>
+      `;
+    } else if (cmd === '/status') {
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #10b981;">
+          <div class="embed-title">⚡ FLOZ // SYSTEM TELEMETRY</div>
+          <div class="embed-fields">
+            <div class="embed-field"><strong>STATUS</strong><br>🟢 ● ONLINE</div>
+            <div class="embed-field"><strong>AI ENGINE</strong><br>🧠 5-Key Pool Active</div>
+            <div class="embed-field"><strong>WELCOME DM</strong><br>👋 Enabled</div>
+          </div>
+        </div>
+      `;
+    } else if (cmd === '/warn') {
+      const user = document.getElementById('sim-param-user')?.value || '@user';
+      const reason = document.getElementById('sim-param-reason')?.value || 'Violation';
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #f59e0b;">
+          <div class="embed-title">⚠️ FLOZ // FORMAL WARNING ISSUED</div>
+          <div class="embed-desc">Member <strong>${escapeHtml(user)}</strong> received a formal warning.</div>
+          <div class="embed-fields">
+            <div class="embed-field"><strong>WARNING ID</strong><br><code>WARN-SIM-001</code></div>
+            <div class="embed-field"><strong>REASON</strong><br>${escapeHtml(reason)}</div>
+          </div>
+        </div>
+      `;
+    } else if (cmd === '/ai') {
+      const prompt = document.getElementById('sim-param-prompt')?.value || 'Hi';
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #38bdf8;">
+          <div class="embed-title">🧠 FLOZ AI</div>
+          <div class="embed-desc">Package manager update pannitu install pannalaam bro:<br><code>sudo apt update && sudo apt install -y default-jdk</code><br><br>Output enna varudhu nu sollu, fix pannidalaam! 😄</div>
+        </div>
+      `;
+    } else {
+      embedHtml = `
+        <div class="sim-discord-embed" style="border-left:4px solid #10b981;">
+          <div class="embed-title">✓ FLOZ // COMMAND EXECUTED</div>
+          <div class="embed-desc">Action completed successfully by administrator.</div>
+        </div>
+      `;
+    }
+
+    elements.simOutputViewport.innerHTML = `
+      <div class="sim-msg-row">
+        <div class="sim-user-avatar">🤖</div>
+        <div class="sim-msg-body">
+          <div class="sim-user-tag">FloZ X <span class="badge badge-cyan" style="font-size:9px;">BOT</span> <span class="text-muted" style="font-size:11px;">Today at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
+          ${embedHtml}
+        </div>
+      </div>
+    `;
   });
 }
 
-async function renderSimulatedOutput(cmd) {
-  const container = elements.simOutputViewport;
-  if (!container) return;
+// ==========================================
+// 11. UTILITIES & TOASTS
+// ==========================================
+function showToast(message, type = 'info') {
+  if (!elements.toastContainer) return;
 
-  const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerText = message;
 
-  if (cmd === '/help') {
-    container.innerHTML = `
-      <div class="discord-embed">
-        <div class="discord-embed-title">FLOZ // COMMAND DASHBOARD</div>
-        <div class="discord-embed-desc">> Welcome to **FLOZ // CORE**. Select a category below or explore the full command matrix.<br>> Prefix: <code>/</code> (Slash Commands) • System Status: <code>● ONLINE</code></div>
-        <div class="discord-fields-grid">
-          <div><div class="discord-field-name">🛡️ MODERATION</div><div class="discord-field-val"><code>/lock</code> <code>/unlock</code> <code>/slowmode</code> <code>/clear</code> <code>/mute</code> <code>/unmute</code> <code>/kick</code> <code>/ban</code> <code>/unban</code> <code>/warn</code> <code>/warnings</code></div></div>
-          <div><div class="discord-field-name">👤 MEMBER</div><div class="discord-field-val"><code>/nick</code></div></div>
-          <div><div class="discord-field-name">ℹ️ INFO</div><div class="discord-field-val"><code>/rules</code> <code>/help</code> <code>/status</code></div></div>
-          <div><div class="discord-field-name">🧠 FLOZ AI</div><div class="discord-field-val"><code>/ai</code> <code>/language</code> <code>/config</code></div></div>
-        </div>
-        <div class="discord-embed-footer">FLOZ // CORE • DIGITAL COMMAND CENTER • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (cmd === '/rules') {
-    container.innerHTML = `
-      <div class="discord-embed">
-        <div class="discord-embed-title">FLOZ // SERVER GUIDELINES & PROTOCOLS</div>
-        <div class="discord-embed-desc">> Welcome to the **FLOZ Digital Ecosystem**. All members are required to abide by these protocols.</div>
-        <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
-          <div><strong style="color: #00f0ff;">01 // MUTUAL RESPECT</strong><br><small style="color: #94a3b8;">Harassment, sexism, racism, or toxicity will result in instant disciplinary action.</small></div>
-          <div><strong style="color: #00f0ff;">02 // HIGH-SIGNAL DISCUSSIONS</strong><br><small style="color: #94a3b8;">Keep conversations relevant to respective channels.</small></div>
-          <div><strong style="color: #00f0ff;">03 // NO SPAMMING & PROMOTION</strong><br><small style="color: #94a3b8;">Unsolicited DMs, referral links, and spamming are strictly forbidden.</small></div>
-        </div>
-        <div class="discord-embed-footer">FLOZ // CORE SECURITY PROTOCOL • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (cmd === '/status') {
-    container.innerHTML = `
-      <div class="discord-embed">
-        <div class="discord-embed-title">FLOZ // SYSTEM TELEMETRY</div>
-        <div class="discord-embed-desc">> **FLOZ // CORE** is operating at nominal performance. All background workers active.</div>
-        <div class="discord-fields-grid">
-          <div><div class="discord-field-name">SYSTEM STATUS</div><div class="discord-field-val">🟢 <code>● ONLINE</code></div></div>
-          <div><div class="discord-field-name">FLOZ AI</div><div class="discord-field-val">🧠 <code>◉ ACTIVE</code></div></div>
-          <div><div class="discord-field-name">LATENCY</div><div class="discord-field-val">⚡ <code>4ms</code></div></div>
-          <div><div class="discord-field-name">MEMORY</div><div class="discord-field-val">💾 <code>42 MB</code></div></div>
-          <div><div class="discord-field-name">UPTIME</div><div class="discord-field-val">⏱️ <code>14h 22m</code></div></div>
-          <div><div class="discord-field-name">VERSION</div><div class="discord-field-val">🚀 <code>v2.4.0-CORE</code></div></div>
-        </div>
-        <div class="discord-embed-footer">FLOZ // CORE • DIGITAL COMMAND CENTER • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (cmd === '/mute') {
-    const user = document.getElementById('sim-param-user')?.value || '@user';
-    const dur = document.getElementById('sim-param-duration')?.value || '10m';
-    const reason = document.getElementById('sim-param-reason')?.value || 'Spamming';
-
-    container.innerHTML = `
-      <div class="discord-embed">
-        <div class="discord-embed-title">FLOZ // MEMBER MUTED</div>
-        <div class="discord-embed-desc">> User successfully muted.</div>
-        <div class="discord-fields-grid">
-          <div><div class="discord-field-name">USER</div><div class="discord-field-val">${user}</div></div>
-          <div><div class="discord-field-name">DURATION</div><div class="discord-field-val"><code>${dur}</code></div></div>
-          <div><div class="discord-field-name">MODERATOR</div><div class="discord-field-val">@Admin</div></div>
-          <div><div class="discord-field-name">REASON</div><div class="discord-field-val">${reason}</div></div>
-        </div>
-        <div class="discord-embed-footer">FLOZ // CORE • DIGITAL COMMAND CENTER • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (cmd === '/warn') {
-    const user = document.getElementById('sim-param-user')?.value || '@user';
-    const reason = document.getElementById('sim-param-reason')?.value || 'Rule violation';
-
-    container.innerHTML = `
-      <div class="discord-embed warn">
-        <div class="discord-embed-title">FLOZ // WARNING ISSUED</div>
-        <div class="discord-embed-desc">> Formal warning registered for ${user}.</div>
-        <div class="discord-fields-grid">
-          <div><div class="discord-field-name">USER</div><div class="discord-field-val">${user}</div></div>
-          <div><div class="discord-field-name">WARNING ID</div><div class="discord-field-val"><code>WARN-9F2A-01</code></div></div>
-          <div><div class="discord-field-name">TOTAL WARNINGS</div><div class="discord-field-val"><code>1</code></div></div>
-          <div><div class="discord-field-name">MODERATOR</div><div class="discord-field-val">@Admin</div></div>
-          <div><div class="discord-field-name">REASON</div><div class="discord-field-val">${reason}</div></div>
-        </div>
-        <div class="discord-embed-footer">FLOZ // CORE • DIGITAL COMMAND CENTER • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (cmd === '/lock') {
-    container.innerHTML = `
-      <div class="discord-embed">
-        <div class="discord-embed-title">FLOZ // CHANNEL LOCKED</div>
-        <div class="discord-embed-desc">> **#general** has been locked. Normal members cannot send messages.</div>
-        <div class="discord-fields-grid">
-          <div><div class="discord-field-name">CHANNEL</div><div class="discord-field-val">#general</div></div>
-          <div><div class="discord-field-name">STATUS</div><div class="discord-field-val">🔒 <code>LOCKED</code></div></div>
-          <div><div class="discord-field-name">MODERATOR</div><div class="discord-field-val">@Admin</div></div>
-        </div>
-        <div class="discord-embed-footer">FLOZ // CORE • DIGITAL COMMAND CENTER • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  if (cmd === '/ai') {
-    const prompt = document.getElementById('sim-param-prompt')?.value || 'Linux-la Java install panna mudila';
-    const isThanglish = prompt.toLowerCase().includes('la') || prompt.toLowerCase().includes('mudila') || prompt.toLowerCase().includes('panna');
-
-    let reply = isThanglish
-      ? `No worries 😄 First Java install aagirukka nu check pannalaam. Terminal-la \`java --version\` run pannunga. Output enna varudhu nu anuppunga, next step guide panren!`
-      : `Let's troubleshoot this! First run \`java --version\` to check existing JDK runtimes, or install OpenJDK 17 via: \`sudo apt install -y openjdk-17-jdk\`.`;
-
-    container.innerHTML = `
-      <div class="discord-embed">
-        <div class="discord-embed-title">● FLOZ AI — ONLINE [${isThanglish ? '🇮🇳 THANGLISH' : '🇬🇧 ENGLISH'}]</div>
-        <div class="discord-embed-desc">${reply}</div>
-        <div class="discord-embed-footer">FLOZ AI • ${isThanglish ? 'Conversational Tamil + English' : 'Intelligent Community Assistant'} • Today at ${nowTime}</div>
-      </div>
-    `;
-    return;
-  }
-
-  // Generic simulated response
-  container.innerHTML = `
-    <div class="discord-embed">
-      <div class="discord-embed-title">FLOZ // ${cmd.replace('/', '').toUpperCase()} EXECUTED</div>
-      <div class="discord-embed-desc">> Command executed successfully with role hierarchy verification.</div>
-      <div class="discord-embed-footer">FLOZ // CORE • DIGITAL COMMAND CENTER • Today at ${nowTime}</div>
-    </div>
-  `;
+  elements.toastContainer.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
 }
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatMarkdown(text) {
+  if (!text) return '';
+  let parsed = escapeHtml(text);
+
+  // Fenced Code Blocks with copy button
+  parsed = parsed.replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (match, lang, code) => {
+    const rawCode = code.trim();
+    const encoded = encodeURIComponent(rawCode);
+    return `
+      <div class="code-block-wrapper">
+        <div class="code-header">
+          <span>${lang ? lang.toUpperCase() : 'CODE'}</span>
+          <button class="btn-copy-code" data-code="${encoded}">Copy Code</button>
+        </div>
+        <pre><code class="language-${lang}">${rawCode}</code></pre>
+      </div>
+    `;
+  });
+
+  // Inline Code
+  parsed = parsed.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+
+  // Bold & Italics
+  parsed = parsed.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  parsed = parsed.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  // Blockquotes
+  parsed = parsed.replace(/^>\s*(.+)$/gm, '<blockquote class="chat-quote">$1</blockquote>');
+
+  // Line breaks
+  parsed = parsed.replace(/\n/g, '<br>');
+
+  return parsed;
+}
+
+function debounce(fn, wait) {
+  let timeout;
+  return function(...args) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn.apply(this, args), wait);
+  };
+}
+
+// ==========================================
+// 12. INITIALIZATION
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+  initAuth();
+  initNavigation();
+  initAIChat();
+  initModeration();
+  initConfigForms();
+  initSimulator();
+
+  fetchStatus();
+  fetchLogs();
+  fetchWarnings();
+  fetchConfig();
+
+  setInterval(fetchStatus, 15000);
+  setInterval(tickUptime, 1000);
+});

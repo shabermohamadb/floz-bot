@@ -1,13 +1,14 @@
 /**
  * FLOZ // WEB COMMAND CENTER API SERVER
- * Serves the Dark Futuristic SaaS Dashboard, REST APIs, and Natural FLOZ AI Chat
+ * Serves the Dark Futuristic SaaS Dashboard, REST APIs, and Secure Admin Controller
  */
 
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { askAI, clearSession, keyPoolManager } = require('../services/aiService');
-const { warningsRepo, logsRepo, configRepo } = require('../database/db');
+const { warningsRepo, logsRepo, configRepo, welcomeConfigRepo } = require('../database/db');
+const { authService } = require('../services/authService');
 const brand = require('../config/brand');
 const logger = require('../utils/logger');
 
@@ -17,6 +18,75 @@ function createWebServer(client = null) {
   app.use(cors());
   app.use(express.json());
   app.use(express.static(path.join(__dirname, 'public')));
+
+  // -------------------------------------------------------------
+  // API: Authentication Endpoints
+  // -------------------------------------------------------------
+  app.post('/api/auth/login', (req, res) => {
+    try {
+      const { password } = req.body;
+      if (!password || typeof password !== 'string') {
+        return res.status(400).json({ success: false, error: 'Password is required.' });
+      }
+
+      if (authService.verifyPassword(password)) {
+        const { token, expiresAt } = authService.createSession();
+        logger.success('Admin login successful from web console.');
+        return res.json({
+          success: true,
+          token,
+          expiresAt,
+          message: 'ACCESS GRANTED // Welcome back, Administrator.'
+        });
+      } else {
+        logger.warn('Failed admin login attempt on web console.');
+        return res.status(401).json({
+          success: false,
+          error: 'ACCESS DENIED // Invalid administrator credentials.'
+        });
+      }
+    } catch (err) {
+      logger.error('Login error:', err);
+      res.status(500).json({ success: false, error: 'Internal authentication error.' });
+    }
+  });
+
+  app.get('/api/auth/verify', (req, res) => {
+    const authHeader = req.headers.authorization;
+    let token = null;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.substring(7).trim();
+    } else if (req.headers['x-admin-token']) {
+      token = String(req.headers['x-admin-token']).trim();
+    }
+
+    const isValid = authService.validateSession(token);
+    res.json({
+      success: true,
+      authenticated: isValid
+    });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      authService.revokeSession(authHeader.substring(7).trim());
+    }
+    res.json({ success: true, message: 'Logged out successfully.' });
+  });
+
+  app.post('/api/auth/change-password', authService.requireAuth(), (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      authService.changePassword(currentPassword, newPassword);
+      res.json({
+        success: true,
+        message: 'Administrator password updated successfully. Please re-login with your new password.'
+      });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
 
   // -------------------------------------------------------------
   // API: System Status & Telemetry
@@ -92,9 +162,9 @@ function createWebServer(client = null) {
   });
 
   // -------------------------------------------------------------
-  // API: Moderation Actions & Console
+  // API: Protected Moderation Actions & Console (Auth Required)
   // -------------------------------------------------------------
-  app.post('/api/moderation/action', async (req, res) => {
+  app.post('/api/moderation/action', authService.requireAuth(), async (req, res) => {
     try {
       const { action, target, duration, reason = 'Executed via FLOZ Web Console', moderator = 'Web Admin' } = req.body;
 
@@ -168,7 +238,7 @@ function createWebServer(client = null) {
     res.json({ success: true, warnings });
   });
 
-  app.delete('/api/warnings/:id', (req, res) => {
+  app.delete('/api/warnings/:id', authService.requireAuth(), (req, res) => {
     const deleted = warningsRepo.delete(req.params.id);
     if (deleted) {
       res.json({ success: true, message: `Warning ${req.params.id} removed.` });
@@ -178,20 +248,34 @@ function createWebServer(client = null) {
   });
 
   // -------------------------------------------------------------
-  // API: Server Config & Rules
+  // API: Server Config & Guidelines
   // -------------------------------------------------------------
   app.get('/api/config', (req, res) => {
     const guildId = req.query.guildId || 'default_guild';
     const config = configRepo.getConfig(guildId);
+    const welcomeConfig = welcomeConfigRepo.getConfig(guildId);
     const rules = require('../config/rules');
-    res.json({ success: true, config, rules });
+    res.json({ success: true, config, welcomeConfig, rules });
   });
 
-  app.post('/api/config', (req, res) => {
+  app.post('/api/config', authService.requireAuth(), (req, res) => {
     const { guildId = 'default_guild', key, value } = req.body;
     try {
       const updated = configRepo.setConfig(guildId, key, value);
       res.json({ success: true, config: updated });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  // -------------------------------------------------------------
+  // API: Protected Welcome DM Config (Auth Required)
+  // -------------------------------------------------------------
+  app.post('/api/welcome-config', authService.requireAuth(), (req, res) => {
+    const { guildId = 'default_guild', updates } = req.body;
+    try {
+      const updated = welcomeConfigRepo.updateConfig(guildId, updates || {});
+      res.json({ success: true, welcomeConfig: updated });
     } catch (err) {
       res.status(400).json({ success: false, error: err.message });
     }

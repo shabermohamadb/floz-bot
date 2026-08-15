@@ -39,6 +39,13 @@
       </div>
 
       <div class="header-right">
+        <!-- Admin Auth Status Widget -->
+        <div class="admin-auth-header-wrap" id="admin-auth-widget">
+          <button class="btn btn-outline-cyan btn-sm" id="btn-open-login">
+            <span>🔐</span> Admin Login
+          </button>
+        </div>
+
         <div class="discord-sync-badge" id="bot-connection-badge">
           <span class="sync-icon">⚡</span>
           <span class="sync-text">DISCORD READY</span>
@@ -73,7 +80,8 @@
           </button>
           <button class="nav-item" data-tab="server-config">
             <span class="nav-icon">⚙️</span>
-            <span class="nav-label">Server Config</span>
+            <span class="nav-label">Admin Settings</span>
+            <span class="nav-badge" id="config-lock-badge">🔒 AUTH</span>
           </button>
           <button class="nav-item" data-tab="simulator">
             <span class="nav-icon">💻</span>
@@ -116,7 +124,7 @@
                 <span class="metric-title">GUILD MEMBERS</span>
                 <span class="metric-icon">👥</span>
               </div>
-              <div class="metric-value" id="stat-members">6</div>
+              <div class="metric-value" id="stat-members">10</div>
               <div class="metric-footer text-success">
                 <span class="metric-sub">● <strong id="stat-online-members">Active</strong> in Discord</span>
               </div>
@@ -129,7 +137,7 @@
               </div>
               <div class="metric-value text-cyan">ONLINE</div>
               <div class="metric-footer">
-                <span class="metric-sub">Auto Language & Style Detection</span>
+                <span class="metric-sub">5-Key Rotation Active</span>
               </div>
             </div>
 
@@ -171,10 +179,10 @@
               <div class="subsystems-list">
                 <div class="subsystem-row">
                   <div class="subsystem-meta">
-                    <span class="subsystem-icon">🛡️</span>
+                    <span class="subsystem-icon">🔐</span>
                     <div>
-                      <strong>Role Hierarchy & Permission Guard</strong>
-                      <p>Prevents unauthorized actions or cross-tier moderation abuse.</p>
+                      <strong>Admin Security Gate</strong>
+                      <p>Protected API endpoints & settings with cryptographic session authentication.</p>
                     </div>
                   </div>
                   <span class="status-tag success">ENFORCED</span>
@@ -182,10 +190,10 @@
 
                 <div class="subsystem-row">
                   <div class="subsystem-meta">
-                    <span class="subsystem-icon">🧠</span>
+                    <span class="subsystem-icon">👋</span>
                     <div>
-                      <strong>FLOZ AI Natural Chat Mode</strong>
-                      <p>Natural Discord friend conversation (English, Thanglish, Tamil).</p>
+                      <strong>Auto Welcome DM System</strong>
+                      <p>Automated private welcome messages with 5 clickable social link buttons.</p>
                     </div>
                   </div>
                   <span class="status-tag cyan">ACTIVE</span>
@@ -193,24 +201,24 @@
 
                 <div class="subsystem-row">
                   <div class="subsystem-meta">
-                    <span class="subsystem-icon">⏱️</span>
+                    <span class="subsystem-icon">🧠</span>
                     <div>
-                      <strong>Auto-Unmute & Slowmode Watchdog</strong>
-                      <p>Automated expiration background interval processing.</p>
+                      <strong>OpenRouter Multi-Key Pool</strong>
+                      <p>5-key automated rotation, 429 failover, and smart cooldown recovery.</p>
                     </div>
                   </div>
-                  <span class="status-tag success">RUNNING</span>
+                  <span class="status-tag success">5 KEYS READY</span>
                 </div>
 
                 <div class="subsystem-row">
                   <div class="subsystem-meta">
-                    <span class="subsystem-icon">💾</span>
+                    <span class="subsystem-icon">🛡️</span>
                     <div>
-                      <strong>Persistent Audit & Warnings Vault</strong>
-                      <p>Persistent storage with unique IDs (<code>WARN-XXXX</code>).</p>
+                      <strong>Role Hierarchy & Permission Guard</strong>
+                      <p>Prevents unauthorized actions or cross-tier moderation abuse.</p>
                     </div>
                   </div>
-                  <span class="status-tag success">SYNCED</span>
+                  <span class="status-tag success">ENFORCED</span>
                 </div>
               </div>
             </div>
@@ -317,6 +325,9 @@
               <h1 class="pane-title">MODERATION COMMAND CONSOLE</h1>
               <p class="pane-subtitle">Execute server management actions with automatic role hierarchy protection and audit logging.</p>
             </div>
+            <div class="header-actions" id="mod-auth-notice">
+              <!-- Rendered via JS -->
+            </div>
           </div>
 
           <div class="mod-grid">
@@ -420,7 +431,7 @@
             </div>
           </div>
 
-          <!-- Live Warning Inspector Modal/Box -->
+          <!-- Live Warning Inspector Box -->
           <div class="card mt-4" id="warning-inspector-card">
             <div class="card-header">
               <span class="card-title">⚠️ WARNING VAULT & HISTORY</span>
@@ -516,48 +527,136 @@
           </div>
         </section>
 
-        <!-- 5. SERVER CONFIGURATION TAB -->
+        <!-- 5. SERVER CONFIG & ADMIN SETTINGS TAB -->
         <section class="tab-pane" id="tab-server-config">
           <div class="pane-header">
             <div>
-              <h1 class="pane-title">SERVER CONFIGURATION & GUIDELINES</h1>
-              <p class="pane-subtitle">Manage per-server channels, default AI modes, and community rules.</p>
+              <h1 class="pane-title">ADMIN DASHBOARD & SETTINGS</h1>
+              <p class="pane-subtitle">Configure Auto Welcome DMs, social links, channel routing, and security settings.</p>
+            </div>
+            <div class="header-actions">
+              <span class="badge badge-success" id="admin-badge-indicator">👑 ADMIN AUTHENTICATED</span>
             </div>
           </div>
 
           <div class="config-grid">
+            <!-- Auto Welcome DM Configuration Card -->
             <div class="card">
               <div class="card-header">
-                <span class="card-title">⚙️ SYSTEM CHANNELS & ROUTING</span>
+                <span class="card-title">👋 AUTO WELCOME DM SETTINGS</span>
+                <span class="badge badge-cyan" id="welcome-dm-status-badge">ENABLED</span>
               </div>
               <div class="card-body">
-                <form id="form-server-config">
-                  <div class="form-group">
-                    <label class="form-label">MODERATION LOG CHANNEL</label>
-                    <input type="text" id="config-log-channel" class="form-control" placeholder="e.g. 102938475610293847 or #mod-logs">
-                    <span class="form-help">Channel where structured <code>FLOZ // MODERATION</code> embeds are posted.</span>
+                <form id="form-welcome-config">
+                  <div class="form-group flex-between">
+                    <div>
+                      <label class="form-label mb-0">ENABLE AUTO WELCOME DM</label>
+                      <p class="form-help">Automatically send a private DM when new members join.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="welcome-enabled-toggle" checked>
+                      <span class="slider round"></span>
+                    </label>
                   </div>
 
+                  <hr class="card-divider">
+
                   <div class="form-group">
-                    <label class="form-label">OFFICIAL RULES CHANNEL</label>
-                    <input type="text" id="config-rules-channel" class="form-control" placeholder="e.g. 102938475610293848 or #rules">
-                    <span class="form-help">Target channel for <code>/rules</code> broadcast.</span>
+                    <label class="form-label">CUSTOM WELCOME MESSAGE</label>
+                    <textarea id="welcome-custom-message" class="form-control" rows="4" placeholder="Leave blank to use official FLOZ default welcome message."></textarea>
+                    <span class="form-help">Variables supported: <code>{username}</code></span>
                   </div>
 
-                  <button type="submit" class="btn btn-primary mt-2">
-                    <span>💾</span> Save Server Settings
+                  <hr class="card-divider">
+
+                  <label class="form-label">CLICKABLE SOCIAL BUTTONS & URLS</label>
+
+                  <div class="link-config-row">
+                    <input type="checkbox" id="enable-btn-website" checked>
+                    <span class="link-label">🌐 Website:</span>
+                    <input type="url" id="welcome-url-website" class="form-control" value="https://flo-z-ten.vercel.app/">
+                  </div>
+
+                  <div class="link-config-row">
+                    <input type="checkbox" id="enable-btn-linkedin" checked>
+                    <span class="link-label">💼 LinkedIn:</span>
+                    <input type="url" id="welcome-url-linkedin" class="form-control" value="https://www.linkedin.com/company/143191164/admin/dashboard/">
+                  </div>
+
+                  <div class="link-config-row">
+                    <input type="checkbox" id="enable-btn-instagram" checked>
+                    <span class="link-label">📸 Instagram:</span>
+                    <input type="url" id="welcome-url-instagram" class="form-control" value="https://www.instagram.com/floz.official?igsh=MXVsaGdtZHFyem43Nw%3D%3D">
+                  </div>
+
+                  <div class="link-config-row">
+                    <input type="checkbox" id="enable-btn-github" checked>
+                    <span class="link-label">💻 GitHub:</span>
+                    <input type="url" id="welcome-url-github" class="form-control" value="https://github.com/floz-tech">
+                  </div>
+
+                  <div class="link-config-row">
+                    <input type="checkbox" id="enable-btn-discord" checked>
+                    <span class="link-label">💬 Discord:</span>
+                    <input type="url" id="welcome-url-discord" class="form-control" value="https://discord.com/invite/xDNYCTH6x">
+                  </div>
+
+                  <button type="submit" class="btn btn-primary mt-3 w-100" id="btn-save-welcome-cfg">
+                    <span>💾</span> Save Welcome DM Settings
                   </button>
                 </form>
               </div>
             </div>
 
-            <div class="card">
-              <div class="card-header">
-                <span class="card-title">📜 FLOZ SERVER PROTOCOLS</span>
+            <!-- Channels & Security Side Column -->
+            <div class="config-side-col">
+              <!-- Channel Routing Card -->
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">⚙️ SYSTEM CHANNELS & ROUTING</span>
+                </div>
+                <div class="card-body">
+                  <form id="form-server-config">
+                    <div class="form-group">
+                      <label class="form-label">MODERATION LOG CHANNEL</label>
+                      <input type="text" id="config-log-channel" class="form-control" placeholder="e.g. 102938475610293847 or #mod-logs">
+                      <span class="form-help">Channel where structured <code>FLOZ // MODERATION</code> embeds are posted.</span>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label">OFFICIAL RULES CHANNEL</label>
+                      <input type="text" id="config-rules-channel" class="form-control" placeholder="e.g. 102938475610293848 or #rules">
+                      <span class="form-help">Target channel for <code>/rules</code> broadcast.</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary mt-2 w-100">
+                      <span>💾</span> Save Channel Routing
+                    </button>
+                  </form>
+                </div>
               </div>
-              <div class="card-body">
-                <div class="rules-preview-box" id="rules-preview-container">
-                  <!-- Rendered via JS -->
+
+              <!-- Admin Password Management Card -->
+              <div class="card mt-3">
+                <div class="card-header">
+                  <span class="card-title">🔐 CHANGE ADMIN PASSCODE</span>
+                </div>
+                <div class="card-body">
+                  <form id="form-change-password">
+                    <div class="form-group">
+                      <label class="form-label">CURRENT PASSCODE</label>
+                      <input type="password" id="input-curr-pwd" class="form-control" placeholder="••••••••••••" required>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label">NEW PASSCODE</label>
+                      <input type="password" id="input-new-pwd" class="form-control" placeholder="Minimum 6 characters" minlength="6" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning w-100" id="btn-change-pwd">
+                      <span>🔑</span> Update Admin Passcode
+                    </button>
+                  </form>
                 </div>
               </div>
             </div>
@@ -586,6 +685,7 @@
                       <option value="/help">/help — Interactive Command Dashboard</option>
                       <option value="/rules">/rules — Server Community Guidelines</option>
                       <option value="/status">/status — System Telemetry & Ping</option>
+                      <option value="/welcome-dm">/welcome-dm preview — Welcome DM & Buttons</option>
                       <option value="/warn">/warn &lt;user&gt; &lt;reason&gt;</option>
                       <option value="/mute">/mute &lt;user&gt; &lt;duration&gt; &lt;reason&gt;</option>
                       <option value="/lock">/lock — Lock Channel</option>
@@ -624,6 +724,33 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal Overlay -->
+  <div class="auth-modal-overlay hidden" id="login-modal">
+    <div class="auth-modal-card">
+      <div class="auth-modal-header">
+        <div class="auth-badge-icon">🔐</div>
+        <h3 class="auth-title">FLOZ // ADMIN AUTHENTICATION</h3>
+        <p class="auth-desc">Enter your administrator security passcode to unlock server configuration, moderation console, and bot controls.</p>
+      </div>
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label class="form-label">ADMIN PASSCODE</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="admin-password-input" class="form-control" placeholder="••••••••••••" required autocomplete="current-password">
+            <button type="button" class="btn-toggle-pwd" id="btn-toggle-pwd" title="Show/Hide Passcode">👁️</button>
+          </div>
+        </div>
+        <div class="auth-error-banner hidden" id="login-error-msg"></div>
+        <div class="auth-actions">
+          <button type="button" class="btn btn-secondary" id="btn-close-login">Close</button>
+          <button type="submit" class="btn btn-primary flex-1" id="btn-submit-login">
+            <span>⚡</span> Authenticate & Unlock
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
